@@ -105,6 +105,13 @@ fn run_tests(engine: &VoluteEngine, path: &PathBuf) -> Result<(), Box<dyn std::e
         }
     }
 
+    if test_files.is_empty() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("No Rhai test suites found at {}", path.display()),
+        ).into());
+    }
+
     test_files.sort();
     let mut passed = 0;
     let mut failed = 0;
