@@ -1,0 +1,22 @@
+name: Verify Volute
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tested Rust toolchain
+        run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Run Rust and Rhai suites from the lockfile
+        run: |
+          cargo +1.88.0 test --locked
+          cargo +1.88.0 run --locked -- test tests
