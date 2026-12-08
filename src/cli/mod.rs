@@ -151,19 +151,28 @@ fn run_tests(engine: &VoluteEngine, path: &PathBuf) -> Result<(), Box<dyn std::e
 }
 
 fn run_bench(engine: &VoluteEngine, file: &PathBuf, iterations: usize) -> Result<(), Box<dyn std::error::Error>> {
-    println!("Benchmarking {} over {} iterations...", file.display(), iterations);
+    if iterations == 0 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "--iterations must be greater than zero",
+        ).into());
+    }
     let ast = engine.compile_file(file)?;
     
-    // Warmup
-    for _ in 0..1000 {
+    // Do not report throughput for a script that fails during warmup or measurement.
+    let evaluate = |phase| {
         let mut scope = rhai::Scope::new();
-        let _ = engine.eval_ast_with_scope::<rhai::Dynamic>(&mut scope, &ast);
+        engine.eval_ast_with_scope::<rhai::Dynamic>(&mut scope, &ast)
+            .map_err(|error| std::io::Error::other(format!("{phase} evaluation failed: {error}")))
+    };
+    println!("Benchmarking {} over {} iterations...", file.display(), iterations);
+    for _ in 0..1000 {
+        evaluate("Warmup")?;
     }
 
     let start = Instant::now();
     for _ in 0..iterations {
-        let mut scope = rhai::Scope::new();
-        let _ = engine.eval_ast_with_scope::<rhai::Dynamic>(&mut scope, &ast);
+        evaluate("Benchmark")?;
     }
     let elapsed = start.elapsed();
     let nanos_per_op = elapsed.as_nanos() as f64 / iterations as f64;
