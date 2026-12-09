@@ -99,7 +99,7 @@ fn run_tests(engine: &VoluteEngine, path: &PathBuf) -> Result<(), Box<dyn std::e
         for entry in std::fs::read_dir(path)? {
             let entry = entry?;
             let p = entry.path();
-            if p.extension().map_or(false, |ext| ext == "rhai") {
+            if p.extension().is_some_and(|ext| ext == "rhai") && !entry.file_type()?.is_dir() {
                 test_files.push(p);
             }
         }
