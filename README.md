@@ -116,12 +116,12 @@ volute/
 
 ### 1. Build from Source
 
-Ensure a recent Rust toolchain is installed (`rustc 1.80+` recommended):
+Use Rust 1.88.0, the version tested in CI, and the checked-in lockfile:
 
 ```bash
 git clone https://github.com/Aneesh495/volute.git
 cd volute
-cargo build --release
+cargo +1.88.0 build --release --locked
 ```
 
 The compiled binary will be located at `./target/release/volute`.
@@ -155,7 +155,7 @@ Test result: 11 passed, 0 failed, 11 total
 Run the native Rust unit and integration test suite:
 
 ```bash
-cargo test
+cargo +1.88.0 test --locked
 ```
 
 ### 3. CLI Subcommands
@@ -164,7 +164,7 @@ cargo test
 Validate any Rhai script for syntax correctness and compile errors:
 
 ```bash
-./target/release/volute check pipelines/fintech/options_greeks_surface.rhai
+./target/release/volute check lib/core/math.rhai
 ```
 
 #### Interactive Script Evaluation
@@ -174,11 +174,11 @@ Evaluate expressions or scripts directly from the command line:
 ./target/release/volute eval "let x = 10; let y = 20; sha256((x + y).to_string())"
 ```
 
-#### Run Pipeline Benchmarks
-Execute throughput and latency benchmarks:
+#### Benchmark a Rhai Script
+Measure repeated evaluation of a script after warmup:
 
 ```bash
-./target/release/volute bench --events 1000000 --batch-size 1000
+./target/release/volute bench lib/core/math.rhai --iterations 1000
 ```
 
 ---
