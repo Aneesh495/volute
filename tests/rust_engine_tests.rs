@@ -81,3 +81,25 @@ fn test_stage_filter_execution() {
     let keep2 = stage.execute(&engine, &mut event).expect("Stage execution failed");
     assert!(!keep2);
 }
+
+#[test]
+fn sliding_window_expires_late_events_behind_newer_arrivals() {
+    use volute::{WindowBuffer, WindowType};
+
+    let mut window = WindowBuffer::new(WindowType::Sliding {
+        size_ms: 10,
+        slide_ms: 15,
+    });
+    // The event at 101 ms arrives after the event at 108 ms.
+    for milliseconds in [100, 108, 101] {
+        let mut event = Event::new("sample");
+        event.timestamp_ns = milliseconds * 1_000_000;
+        assert!(window.push(event).is_none());
+    }
+    let mut event = Event::new("sample");
+    event.timestamp_ns = 115 * 1_000_000;
+    let emitted = window.push(event).expect("window should slide at 115 ms");
+    let timestamps: Vec<_> = emitted.iter().map(|e| e.timestamp_ns / 1_000_000).collect();
+    assert_eq!(timestamps, [108, 115]);
+    assert_eq!(window.events.len(), 2);
+}
