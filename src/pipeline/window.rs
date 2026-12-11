@@ -57,13 +57,9 @@ impl WindowBuffer {
                 if ts_ms - self.last_slide_time_ms >= slide_ms {
                     self.last_slide_time_ms = ts_ms;
                     let cutoff = ts_ms - size_ms;
-                    while let Some(front) = self.events.front() {
-                        if front.timestamp_ns / 1_000_000 < cutoff {
-                            self.events.pop_front();
-                        } else {
-                            break;
-                        }
-                    }
+                    // Arrival order can differ from event timestamps.
+                    self.events
+                        .retain(|event| event.timestamp_ns / 1_000_000 >= cutoff);
                     Some(self.events.iter().cloned().collect())
                 } else {
                     None
