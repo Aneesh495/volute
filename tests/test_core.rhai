@@ -50,6 +50,23 @@ test::assert_eq(m::pow_int(8, 0), 1, "zero exponent");
 test::assert_eq(m::pow_int(3, 7), 2187, "ordinary odd power");
 test::assert_eq(m::pow_int(-3, 4), 81, "ordinary even power");
 
+
+// The minimal common period may fit even when the modulus product does not.
+test::assert_eq(m::lcm(4000000000, 6000000000), 12000000000, "common factor cancels before product");
+test::assert_eq(m::lcm(9223372036854775807, 9223372036854775807), 9223372036854775807, "equal maximum period");
+test::assert_eq(m::lcm(-4000000000, 6000000000), 12000000000, "signed common period");
+test::assert_eq(m::lcm(0, 9223372036854775807), 0, "zero common period");
+test::assert_eq(m::lcm(7, 13), 91, "coprime product period");
+// Compare the least common positive multiple by direct enumeration.
+for a in 1..=8 {
+    for b in 1..=8 {
+        let expected = 1;
+        while expected % a != 0 || expected % b != 0 { expected += 1; }
+        test::assert_eq(m::lcm(a, b), expected, "finite least-period oracle");
+        test::assert_eq(m::lcm(-a, b), expected, "signed period oracle");
+    }
+}
+
 // 5. Time
 test::assert_eq(t::bucket_index(12500, 5000), 2, "bucket index");
 test::assert_eq(t::align_to_bucket(12500, 5000), 10000, "align bucket");

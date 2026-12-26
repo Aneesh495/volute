@@ -49,7 +49,9 @@ fn lcm(a, b) {
         return 0;
     }
     let d = gcd(a, b);
-    return abs(a * b) / d;
+    // Cancel the common factor before multiplication: the minimal period
+    // can fit the integer domain even when the unreduced product cannot.
+    return abs((a / d) * b);
 }
 
 // Compute factorial of integer N
