@@ -80,7 +80,18 @@ fn combination(n, r) {
     }
     let c = 1;
     for i in 0..k {
-        c = c * (n - i) / (i + 1);
+        // Cancel each exact denominator factor before multiplying. The
+        // previous coefficient and numerator contain it by the recurrence.
+        let numerator = n - i;
+        let denominator = i + 1;
+        let factor = gcd(numerator, denominator);
+        numerator /= factor;
+        denominator /= factor;
+        let remaining = gcd(c, denominator);
+        c /= remaining;
+        denominator /= remaining;
+        if denominator != 1 { throw "Nonintegral binomial recurrence"; }
+        c *= numerator;
     }
     return c;
 }
