@@ -15,6 +15,12 @@ test::assert(d::median([-1.0e308, -1.0e308]) == -1.0e308, "large negative median
 test::assert(d::median([-1.0e308, 1.0e308]) == 0.0, "opposite signs stay finite");
 test::assert_near(d::median([2.0, 4.0]), 3.0, 0.001, "ordinary even median");
 
+test::assert(d::mean([1.0e308, 1.0e308]) == 1.0e308, "positive mean avoids overflow");
+test::assert(d::mean([-1.0e308, -1.0e308]) == -1.0e308, "negative mean avoids overflow");
+test::assert(d::mean([1.0e308, 1.0e308, -1.0e308, -1.0e308]) == 0.0, "cancelled mean avoids intermediate overflow");
+test::assert_near(d::mean([1.0e308, 1.0e308, -1.0e308]) / 1.0e308, 1.0 / 3.0, 1.0e-14, "unequal signed mean");
+test::assert(d::mean([5.0e-324, 5.0e-324]) == 5.0e-324, "subnormal mean does not underflow");
+
 // 2. Streaming Welford
 let w = s::new_welford();
 for x in data {

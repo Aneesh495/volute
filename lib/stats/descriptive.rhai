@@ -13,6 +13,24 @@ fn mean(arr) {
     for x in arr {
         sum += x * 1.0;
     }
+    // An intermediate total can overflow even though every finite mean fits.
+    // Preserve ordinary small/subnormal arithmetic; scale only on overflow.
+    if sum != sum || sum.abs() > 1.7976931348623157e308 {
+        let scale = 0.0;
+        for x in arr {
+            let magnitude = (x * 1.0).abs();
+            if magnitude > scale {
+                scale = magnitude;
+            }
+        }
+        if scale > 0.0 && scale <= 1.7976931348623157e308 {
+            let normalized = 0.0;
+            for x in arr {
+                normalized += (x * 1.0) / scale;
+            }
+            return (normalized / (arr.len() * 1.0)) * scale;
+        }
+    }
     return sum / (arr.len() * 1.0);
 }
 
