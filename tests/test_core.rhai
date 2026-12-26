@@ -75,3 +75,16 @@ for a in 1..=8 {
 // 5. Time
 test::assert_eq(t::bucket_index(12500, 5000), 2, "bucket index");
 test::assert_eq(t::align_to_bucket(12500, 5000), 10000, "align bucket");
+
+ // Pure numerical fixtures for scaled norm and normalization.
+test::assert_eq(m::vector_magnitude([3.0, 4.0]), 5.0, "ordinary vector magnitude");
+test::assert_eq(m::vector_magnitude([1.0e300]), 1.0e300, "large finite norm");
+test::assert_eq(m::vector_magnitude([1.0e-300]), 1.0e-300, "tiny finite norm");
+let big_unit = m::vector_normalize([1.0e308, -1.0e308]);
+let tiny_unit = m::vector_normalize([1.0e-300, -1.0e-300]);
+test::assert(m::abs(big_unit[0] - 0.7071067811865475) < 1.0e-12, "large normalized coordinate");
+test::assert(m::abs(big_unit[1] + 0.7071067811865475) < 1.0e-12, "large negative coordinate");
+test::assert(m::abs(tiny_unit[0] - 0.7071067811865475) < 1.0e-12, "tiny normalized coordinate");
+test::assert(m::abs(tiny_unit[1] + 0.7071067811865475) < 1.0e-12, "tiny negative coordinate");
+test::assert_eq(m::vector_normalize([0.0, 0.0]), [0.0, 0.0], "zero vector remains zero");
+test::assert_eq(m::vector_magnitude([]), 0.0, "empty norm");
