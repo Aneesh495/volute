@@ -85,3 +85,12 @@ for mask in 0..16 {
     let found = d::histogram_moment_order(a,b);
     test::assert(!found.identical && found.order == expected, "direct moment oracle");
 }
+
+// Exact constant and symmetric quantile controls across finite binary64 scales.
+for p in [0.125, 0.25, 0.5, 0.75, 0.875] {
+    test::assert(d::quantile([5.0e-324, 5.0e-324], p) == 5.0e-324, "constant subnormal quantile");
+    test::assert(d::quantile([-5.0e-324, -5.0e-324], p) == -5.0e-324, "negative constant subnormal quantile");
+    test::assert(d::quantile([1.0e308, 1.0e308], p) == 1.0e308, "constant huge quantile");
+    test::assert_near(d::quantile([2.0, 10.0], p), 2.0 + 8.0*p, 1.0e-14, "ordinary affine quantile");
+    test::assert_near(d::quantile([-1.0e308, 1.0e308], p) / 1.0e308, 2.0*p-1.0, 1.0e-14, "opposite sign quantile");
+}
