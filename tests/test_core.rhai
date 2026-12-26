@@ -41,6 +41,11 @@ test::assert_eq(m::clamp(-5, 0, 10), 0, "clamp lower");
 test::assert_eq(m::gcd(48, 18), 6, "gcd");
 test::assert_eq(m::factorial(5), 120, "factorial");
 test::assert_eq(m::combination(5, 2), 10, "combination 5C2");
+// A binomial can fit signed 64 bits while its unreduced recurrence product cannot.
+test::assert_eq(m::combination(66, 33), 7219428434016265740, "large representable central binomial");
+test::assert_eq(m::combination(66, 32), 7007092303604022630, "large neighbouring binomial");
+test::assert_eq(m::combination(66, 34), 7007092303604022630, "binomial symmetry");
+test::assert_eq(m::combination(9223372036854775807, 1), 9223372036854775807, "maximum integer choose one");
 
 // A representable result must not evaluate a discarded final square.
 test::assert_eq(m::pow_int(3037000499, 1), 3037000499, "large base to power one");
