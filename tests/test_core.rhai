@@ -42,6 +42,14 @@ test::assert_eq(m::gcd(48, 18), 6, "gcd");
 test::assert_eq(m::factorial(5), 120, "factorial");
 test::assert_eq(m::combination(5, 2), 10, "combination 5C2");
 
+// A representable result must not evaluate a discarded final square.
+test::assert_eq(m::pow_int(3037000499, 1), 3037000499, "large base to power one");
+test::assert_eq(m::pow_int(2, 62), 4611686018427387904, "representable large power");
+test::assert_eq(m::pow_int(-2, 63), -9223372036854775807 - 1, "negative boundary power");
+test::assert_eq(m::pow_int(8, 0), 1, "zero exponent");
+test::assert_eq(m::pow_int(3, 7), 2187, "ordinary odd power");
+test::assert_eq(m::pow_int(-3, 4), 81, "ordinary even power");
+
 // 5. Time
 test::assert_eq(t::bucket_index(12500, 5000), 2, "bucket index");
 test::assert_eq(t::align_to_bucket(12500, 5000), 10000, "align bucket");
