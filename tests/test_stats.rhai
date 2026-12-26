@@ -10,6 +10,11 @@ test::assert_near(d::mean(data), 30.0, 0.001, "mean check");
 test::assert_near(d::variance(data), 250.0, 0.001, "variance check");
 test::assert_near(d::median(data), 30.0, 0.001, "median check");
 
+test::assert(d::median([1.0e308, 1.0e308]) == 1.0e308, "large positive median stays finite");
+test::assert(d::median([-1.0e308, -1.0e308]) == -1.0e308, "large negative median stays finite");
+test::assert(d::median([-1.0e308, 1.0e308]) == 0.0, "opposite signs stay finite");
+test::assert_near(d::median([2.0, 4.0]), 3.0, 0.001, "ordinary even median");
+
 // 2. Streaming Welford
 let w = s::new_welford();
 for x in data {
