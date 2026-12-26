@@ -51,3 +51,37 @@ test::assert_near(model.slope, 2.0, 0.001, "regression slope");
 test::assert_near(model.intercept, 0.0, 0.001, "regression intercept");
 test::assert_near(model.r_squared, 1.0, 0.001, "perfect r-squared");
 test::assert_near(r::predict(model, 10.0), 20.0, 0.001, "prediction check");
+
+
+// Moment-equivalent histogram witnesses over the consecutive alphabet
+// [-3,-2,-1,0,1,2,3]. The shift leaves the order of equality unchanged.
+let moment_a = [2,0,0,2,0,0,0];
+let moment_b = [1,2,0,0,1,0,0];
+let w2 = d::histogram_moment_order(moment_a, moment_b);
+test::assert(!w2.identical && w2.order == 3, "two equal moments, third differs");
+let moment_c = [1,0,2,2,0,1,0];
+let moment_d = [0,3,0,0,3,0,0];
+let w3 = d::histogram_moment_order(moment_c, moment_d);
+test::assert(!w3.identical && w3.order == 4, "three equal moments, fourth differs");
+test::assert(d::histogram_moment_order(moment_a,moment_a).identical, "identical histograms");
+test::assert_eq(d::histogram_moment_order([1,0],[0,0]).order, 0, "mass mismatch");
+for mask in 0..16 {
+    let a = [];
+    let b = [];
+    for i in 0..4 {
+        a.push((mask >> i) & 1);
+        b.push(((15-mask) >> i) & 1);
+    }
+    let expected = -1;
+    for k in 0..4 {
+        let difference = 0;
+        for j in 0..4 {
+            let power = 1;
+            for power_index in 0..k { power *= j; }
+            difference += (a[j]-b[j])*power;
+        }
+        if difference != 0 && expected < 0 { expected = k; }
+    }
+    let found = d::histogram_moment_order(a,b);
+    test::assert(!found.identical && found.order == expected, "direct moment oracle");
+}

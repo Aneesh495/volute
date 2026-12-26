@@ -160,3 +160,49 @@ fn excess_kurtosis(arr) {
     let term2 = (3.0 * (n - 1.0) * (n - 1.0)) / ((n - 2.0) * (n - 3.0));
     return (term1 * sum_quad) - term2;
 }
+
+
+// Given two bounded histograms on the same consecutive integer alphabet,
+// find the order of vanishing at z=1 of their difference polynomial.
+// A nonzero difference with root multiplicity r has equal raw moments
+// of orders 0..r-1 (including count). Identical histograms are separate.
+fn histogram_moment_order(left, right) {
+    if left.len() != right.len() || left.is_empty() || left.len() > 7 {
+        throw "expected equal histogram widths in 1..7";
+    }
+    let coefficients = [];
+    let total_left = 0;
+    let total_right = 0;
+    for i in 0..left.len() {
+        if type_of(left[i]) != "i64" || type_of(right[i]) != "i64" ||
+            left[i] < 0 || right[i] < 0 || left[i] > 7 || right[i] > 7 {
+            throw "expected bounded integer histogram counts";
+        }
+        total_left += left[i];
+        total_right += right[i];
+        coefficients.push(left[i] - right[i]);
+    }
+    if total_left > 7 || total_right > 7 {
+        throw "histogram mass exceeds study bounds";
+    }
+    let identical = true;
+    for x in coefficients { if x != 0 { identical = false; } }
+    if identical { return #{ identical: true, order: 0 }; }
+
+    let order = 0;
+    while coefficients.len() > 0 {
+        let at_one = 0;
+        for c in coefficients { at_one += c; }
+        if at_one != 0 { return #{ identical: false, order: order }; }
+        let quotient = [];
+        let running = 0;
+        // For ascending coefficients, q[j] = -sum(c[0..j]).
+        for j in 0..(coefficients.len() - 1) {
+            running += coefficients[j];
+            quotient.push(-running);
+        }
+        coefficients = quotient;
+        order += 1;
+    }
+    throw "nonzero polynomial unexpectedly vanished";
+}
