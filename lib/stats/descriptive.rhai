@@ -214,3 +214,47 @@ fn histogram_moment_order(left, right) {
     }
     throw "nonzero polynomial unexpectedly vanished";
 }
+
+
+// Exact bounded diagnostic for equal-length integer samples. Matching all
+// lower power sums leaves only the monic polynomial's constant unresolved.
+// Return the actual constant difference and omitted-moment prediction;
+// a mismatching lower prefix must not be treated as such a certificate.
+fn root_moment_constant_delta(left, right) {
+    let n = left.len();
+    if n != right.len() || n < 1 || n > 8 {
+        throw "expected equal sample lengths in 1..8";
+    }
+    for x in left + right {
+        if type_of(x) != "i64" || x < -16 || x > 16 {
+            throw "expected bounded signed integer roots";
+        }
+    }
+    let first_difference = 0;
+    let final_delta = 0;
+    for k in 1..(n+1) {
+        let delta = 0;
+        for i in 0..n {
+            let a = 1;
+            let b = 1;
+            for j in 0..k { a *= left[i]; b *= right[i]; }
+            delta += b-a;
+        }
+        if delta != 0 && first_difference == 0 { first_difference = k; }
+        if k == n { final_delta = delta; }
+    }
+    let left_constant = 1;
+    let right_constant = 1;
+    for i in 0..n {
+        left_constant *= -left[i];
+        right_constant *= -right[i];
+    }
+    let constant_delta = right_constant-left_constant;
+    let lower_equal = first_difference == 0 || first_difference == n;
+    if lower_equal && final_delta != -n * constant_delta {
+        throw "omitted Newton identity mismatch";
+    }
+    return #{ lower_equal: lower_equal, first_difference: first_difference,
+        constant_delta: constant_delta, omitted_power_sum_delta: final_delta,
+        implied_delta: if lower_equal { -n * constant_delta } else { () } };
+}

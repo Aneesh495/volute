@@ -94,3 +94,27 @@ for p in [0.125, 0.25, 0.5, 0.75, 0.875] {
     test::assert_near(d::quantile([2.0, 10.0], p), 2.0 + 8.0*p, 1.0e-14, "ordinary affine quantile");
     test::assert_near(d::quantile([-1.0e308, 1.0e308], p) / 1.0e308, 2.0*p-1.0, 1.0e-14, "opposite sign quantile");
 }
+
+
+let root_a = [-9,-5,-1,7,8];
+let root_b = [-8,-7,1,5,9];
+let unresolved = d::root_moment_constant_delta(root_a,root_b);
+test::assert(unresolved.lower_equal && unresolved.first_difference == 5, "five-root fifth moment discriminator");
+test::assert_eq(unresolved.constant_delta,-5040,"constant difference");
+test::assert_eq(unresolved.omitted_power_sum_delta,25200,"fifth sum difference");
+test::assert_eq(unresolved.implied_delta,25200,"omitted Newton identity");
+let same_roots = d::root_moment_constant_delta(root_a,[8,7,-1,-5,-9]);
+test::assert(same_roots.lower_equal && same_roots.first_difference == 0 && same_roots.constant_delta == 0,
+    "root order irrelevant");
+for x in -5..6 {
+    for y in -5..6 {
+        // [x,y] and [x+1,y-1] have equal first moments. Their
+        // constant products and squared sums differ by exact algebra.
+        let result = d::root_moment_constant_delta([x,y],[x+1,y-1]);
+        let expected = (x+1)*(y-1)-x*y;
+        test::assert(result.lower_equal && result.constant_delta == expected, "constant delta control");
+        test::assert_eq(result.omitted_power_sum_delta,-2*expected,"squared sum control");
+    }
+}
+let mismatch = d::root_moment_constant_delta([1,2],[1,3]);
+test::assert(!mismatch.lower_equal && mismatch.first_difference == 1, "prefix mismatch not a certificate");
