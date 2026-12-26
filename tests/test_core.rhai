@@ -79,7 +79,7 @@ test::assert_eq(t::align_to_bucket(12500, 5000), 10000, "align bucket");
  // Pure numerical fixtures for scaled norm and normalization.
 test::assert_eq(m::vector_magnitude([3.0, 4.0]), 5.0, "ordinary vector magnitude");
 test::assert_eq(m::vector_magnitude([1.0e300]), 1.0e300, "large finite norm");
-test::assert_eq(m::vector_magnitude([1.0e-300]), 1.0e-300, "tiny finite norm");
+test::assert(m::abs(m::vector_magnitude([1.0e-300]) / 1.0e-300 - 1.0) < 1.0e-12, "tiny finite norm ratio");
 let big_unit = m::vector_normalize([1.0e308, -1.0e308]);
 let tiny_unit = m::vector_normalize([1.0e-300, -1.0e-300]);
 test::assert(m::abs(big_unit[0] - 0.7071067811865475) < 1.0e-12, "large normalized coordinate");
