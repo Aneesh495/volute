@@ -126,24 +126,41 @@ fn vector_dot(v1, v2) {
     return sum;
 }
 
-// Compute Euclidean norm (magnitude) of vector
-fn vector_magnitude(v) {
+// Scale first so squaring representable components does not overflow
+// or underflow before computing their Euclidean norm.
+fn vector_scale(v) {
+    let scale = 0.0;
+    for x in v {
+        let value = x * 1.0;
+        let magnitude = if math_exact_gt(0.0, value) { -value } else { value };
+        if math_exact_gt(magnitude, scale) { scale = magnitude; }
+    }
+    return scale;
+}
+
+fn vector_scaled_norm(v, scale) {
     let sum_sq = 0.0;
     for x in v {
-        sum_sq += x * x;
+        let q = (x * 1.0) / scale;
+        sum_sq += q * q;
     }
     return sum_sq.sqrt();
 }
 
-// Normalize vector to unit length
+fn vector_magnitude(v) {
+    let scale = vector_scale(v);
+    if !math_exact_gt(scale, 0.0) { return 0.0; }
+    return scale * vector_scaled_norm(v, scale);
+}
+
+// Normalize via the scaled coordinates even when the absolute norm overflows.
 fn vector_normalize(v) {
-    let mag = vector_magnitude(v);
-    if mag == 0.0 {
-        return v;
-    }
+    let scale = vector_scale(v);
+    if !math_exact_gt(scale, 0.0) { return v; }
+    let mag = vector_scaled_norm(v, scale);
     let out = [];
     for x in v {
-        out.push(x / mag);
+        out.push(((x * 1.0) / scale) / mag);
     }
     return out;
 }
