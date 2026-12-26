@@ -95,8 +95,8 @@ fn pow_int(base, exp) {
         if e % 2 == 1 {
             result *= b;
         }
-        b *= b;
         e /= 2;
+        if e > 0 { b *= b; }
     }
     return result;
 }
