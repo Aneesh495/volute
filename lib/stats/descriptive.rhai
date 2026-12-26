@@ -9,11 +9,28 @@ fn mean(arr) {
     if arr.is_empty() {
         return 0.0;
     }
+    let scale = 0.0;
+    for x in arr {
+        let magnitude = (x * 1.0).abs();
+        if magnitude > scale {
+            scale = magnitude;
+        }
+    }
+    let n = arr.len() * 1.0;
+    // Test finite magnitudes before summing: the runtime's comparison of
+    // an already-overflowed total is not suitable for selecting the fallback.
+    if scale > 1.0e308 / n {
+        let normalized = 0.0;
+        for x in arr {
+            normalized += (x * 1.0) / scale;
+        }
+        return (normalized / n) * scale;
+    }
     let sum = 0.0;
     for x in arr {
         sum += x * 1.0;
     }
-    return sum / (arr.len() * 1.0);
+    return sum / n;
 }
 
 // Compute sample variance using two-pass algorithm for numerical stability
