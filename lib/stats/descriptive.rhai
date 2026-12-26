@@ -62,6 +62,10 @@ fn median(arr) {
     }
     let m1 = sorted[(n / 2) - 1] * 1.0;
     let m2 = sorted[n / 2] * 1.0;
+    // Same-sign endpoints can overflow when added, even when the midpoint fits.
+    if (m1 >= 0.0 && m2 >= 0.0) || (m1 <= 0.0 && m2 <= 0.0) {
+        return m1 + (m2 - m1) / 2.0;
+    }
     return (m1 + m2) / 2.0;
 }
 
