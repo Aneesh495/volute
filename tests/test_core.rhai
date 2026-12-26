@@ -88,3 +88,38 @@ test::assert(m::abs(tiny_unit[0] - 0.7071067811865475) < 1.0e-12, "tiny normaliz
 test::assert(m::abs(tiny_unit[1] + 0.7071067811865475) < 1.0e-12, "tiny negative coordinate");
 test::assert_eq(m::vector_normalize([0.0, 0.0]), [0.0, 0.0], "zero vector remains zero");
 test::assert_eq(m::vector_magnitude([]), 0.0, "empty norm");
+
+// Independent explicit binary-pair simulation, not a popcount operation.
+for n in 0..=128 {
+    let parts = [];
+    for i in 0..n { parts.push(1); }
+    let merges = 0;
+    let value = 1;
+    while value <= n {
+        let matches = 0;
+        for part in parts { if part == value { matches += 1; } }
+        let pairs = matches / 2;
+        let next = [];
+        for part in parts { if part != value { next.push(part); } }
+        if matches % 2 == 1 { next.push(value); }
+        for i in 0..pairs { next.push(value * 2); }
+        parts = next;
+        merges += pairs;
+        value *= 2;
+    }
+    let profile = m::partition_carry_profile(n);
+    test::assert_eq(profile.retained, parts.len(), "partition retained parts vs direct pairs");
+    test::assert_eq(profile.merged, merges, "partition binary carry vs direct pairs");
+    let weight = 0;
+    for part in parts { weight += part; }
+    test::assert_eq(weight, n, "partition carries conserve weight");
+}
+let study = m::partition_carry_profile(34);
+test::assert_eq(study.retained, 2, "34 unit parts compressed to two");
+test::assert_eq(study.carries, [17, 8, 4, 2, 1], "exact carry trace");
+let max_profile = m::partition_carry_profile(9223372036854775807);
+test::assert_eq(max_profile.retained, 63, "full signed positive multiplicity");
+test::assert_eq(max_profile.merged, 9223372036854775744, "no expanded list or intermediate multiplication");
+let rejected = false;
+try { m::partition_carry_profile(-1); } catch (err) { rejected = true; }
+test::assert(rejected, "negative multiplicity rejected");

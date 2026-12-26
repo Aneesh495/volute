@@ -178,3 +178,20 @@ fn matrix_mul_2x2(m1, m2) {
 fn matrix_det_2x2(m) {
     return m[0][0] * m[1][1] - m[0][1] * m[1][0];
 }
+
+// For a single abstract odd-part multiplicity, count binary carries without
+// expanding a list. The count, not the part's value, determines compression.
+fn partition_carry_profile(count) {
+    if (type_of(count) != "i64" && type_of(count) != "i32") || count < 0 {
+        throw "Expected nonnegative integer multiplicity";
+    }
+    let kept = 0;
+    let remaining = count;
+    let carry_steps = [];
+    while remaining > 0 {
+        kept += remaining % 2;
+        remaining /= 2;
+        if remaining > 0 { carry_steps.push(remaining); }
+    }
+    return #{ retained: kept, merged: count - kept, carries: carry_steps };
+}
