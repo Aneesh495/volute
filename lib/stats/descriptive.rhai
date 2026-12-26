@@ -185,7 +185,6 @@ fn histogram_moment_order(left, right) {
     if total_left > 7 || total_right > 7 {
         throw "histogram mass exceeds study bounds";
     }
-    if coefficients == [] { return #{ identical: true, order: 0 }; }
     let identical = true;
     for x in coefficients { if x != 0 { identical = false; } }
     if identical { return #{ identical: true, order: 0 }; }

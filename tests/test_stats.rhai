@@ -77,7 +77,7 @@ for mask in 0..16 {
         let difference = 0;
         for j in 0..4 {
             let power = 1;
-            for _ in 0..k { power *= j; }
+            for power_index in 0..k { power *= j; }
             difference += (a[j]-b[j])*power;
         }
         if difference != 0 && expected < 0 { expected = k; }
