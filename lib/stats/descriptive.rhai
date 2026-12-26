@@ -110,7 +110,15 @@ fn quantile(arr, p) {
     if high >= sorted.len() {
         return sorted[low] * 1.0;
     }
-    return (sorted[low] * 1.0) * (1.0 - weight) + (sorted[high] * 1.0) * weight;
+    let a = sorted[low] * 1.0;
+    let b = sorted[high] * 1.0;
+    // Same-sign endpoints admit a finite difference; preserve equal tiny
+    // endpoints instead of separately rounding two subnormal products.
+    if (a >= 0.0 && b >= 0.0) || (a <= 0.0 && b <= 0.0) {
+        return a + (b - a) * weight;
+    }
+    // Opposite-sign endpoints may have an overflowing difference.
+    return a * (1.0 - weight) + b * weight;
 }
 
 // Interquartile range (IQR = Q3 - Q1)
