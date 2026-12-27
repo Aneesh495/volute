@@ -174,12 +174,12 @@ fn quantile(arr, p) {
     if arr.is_empty() {
         return 0.0;
     }
-    if p <= 0.0 {
+    if p <= 0.0 && !math_exact_gt(p,0.0) {
         let sorted = arr;
         sorted.sort();
         return sorted[0] * 1.0;
     }
-    if p >= 1.0 {
+    if p >= 1.0 && !math_exact_gt(1.0,p) {
         let sorted = arr;
         sorted.sort();
         return sorted[sorted.len() - 1] * 1.0;
@@ -205,7 +205,16 @@ fn quantile(arr, p) {
     let span = b-a;
     if !math_exact_gt(span,1.7976931348623157e308) &&
        !math_exact_gt(-span,1.7976931348623157e308) {
-        return math_fma(span,weight,a);
+        let primary = math_fma(span,weight,a);
+        // Recover the low part of b + (-a) with an error-free TwoSum.
+        // Fusing the rounded span alone can still erase the true residual
+        // when the weighted span cancels a large endpoint.
+        let virtual = span-b;
+        let error = (b-(span-virtual))+((-a)-virtual);
+        if math_exact_gt(error,0.0) || math_exact_gt(0.0,error) {
+            return math_fma(error,weight,primary);
+        }
+        return primary;
     }
     // Opposite-sign extreme endpoints may have an overflowing difference.
     return a * (1.0 - weight) + b * weight;

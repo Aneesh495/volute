@@ -261,3 +261,16 @@ let normal_control=d::stddev([0.0,0.0,0.0,2.0*unit])/unit;
 test::assert(math_exact_gt(normal_control,0.75)&&math_exact_gt(1.25,normal_control),
     "subnormal sample full-unit deviation stays representable");
 test::assert_near(d::stddev([0.0,0.0,0.0,2.0]),1.0,1.0e-12,"ordinary sample dispersion");
+
+// Finite opposite-sign interpolation preserves the exact residual lost when
+// rounding the endpoint span. Rhai's approximate comparisons also must not
+// collapse strictly interior weights to zero or one.
+let p_edge = 1.1102230246251565e-16;
+let b_edge = 9007199254740992.0;
+for row in [[-b_edge,1.0,1.0-p_edge,-p_edge],[-1.0,b_edge,p_edge,p_edge],
+            [-b_edge,27021597764222980.0,0.25,1.0],
+            [-27021597764222980.0,b_edge,0.75,-1.0]] {
+    let value = d::quantile([row[0],row[1]],row[2]);
+    test::assert(!math_exact_gt(value,row[3]) && !math_exact_gt(row[3],value),
+        "finite quantile preserves exact cancellation residual");
+}
