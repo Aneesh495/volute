@@ -133,3 +133,19 @@ test::assert_eq(m::gcd(0, -12), 12, "negative gcd magnitude");
 let gcd_overflow = false;
 try { m::gcd(signed_min, 0); } catch (err) { gcd_overflow = true; }
 test::assert(gcd_overflow, "unrepresentable gcd is explicit");
+
+
+// Nonfinite differences and invalid tolerances must not silently pass.
+let inf = 1.0e308 * 1.0e308;
+let nan = inf - inf;
+for item in [[nan,0.0,1.0],[0.0,nan,1.0],[inf,inf,1.0],
+             [0.0,0.0,nan],[0.0,0.0,inf],[0.0,0.0,-1.0e-30],
+             [1.0e-30,0.0,0.0],[0.0,1.0e-30,0.0]] {
+    let rejected = false;
+    try { test::assert_near(item[0],item[1],item[2],"invalid numeric comparison"); }
+    catch (err) { rejected = true; }
+    test::assert(rejected,"nonfinite or out-of-tolerance assertion must fail");
+}
+test::assert_near(1.0,1.0,0.0,"exact equality remains valid");
+test::assert_near(2.0,1.0,1.0,"inclusive tolerance remains valid");
+test::assert_near(1.0e-30,0.0,1.0e-30,"tiny inclusive tolerance remains valid");
