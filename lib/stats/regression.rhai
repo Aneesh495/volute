@@ -71,8 +71,24 @@ fn fit_linear_regression(xs, ys) {
     }
 
     let normalized_slope = cross/xx;
-    let slope = if !math_exact_gt(b.scale,0.0) { 0.0 }
-                else { normalized_slope * (b.scale/a.scale) };
+    let slope = 0.0;
+    if math_exact_gt(b.scale,0.0) {
+        if math_is_finite(normalized_slope) &&
+           !math_exact_gt(normalized_slope,0.0) &&
+           !math_exact_gt(0.0,normalized_slope) {
+            // A zero fitted slope stays zero at any finite sample scale.
+            slope = 0.0;
+        } else {
+            let ratio = b.scale/a.scale;
+            if !math_is_finite(ratio) || !math_exact_gt(ratio,0.0) {
+                // Multiplying the normalized slope first can preserve a
+                // representable slope when the scale ratio alone cannot.
+                slope = (normalized_slope*b.scale)/a.scale;
+            } else {
+                slope = normalized_slope*ratio;
+            }
+        }
+    }
     let intercept = descriptive::mean(ys) - slope * descriptive::mean(xs);
     let residual = 0.0;
     for i in 0..xs.len() {

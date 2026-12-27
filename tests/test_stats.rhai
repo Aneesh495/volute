@@ -229,3 +229,19 @@ test::assert(constant.is_valid,"constant response OLS");
 test::assert_near(constant.slope,0.0,1.0e-12,"constant response slope");
 test::assert_near(constant.r_squared,1.0,1.0e-12,"constant response fit");
 test::assert(!r::fit_linear_regression([1,1,1],[1,2,3]).is_valid,"constant predictor invalid");
+
+
+// Differently scaled finite samples can have an exactly zero fitted
+// slope, or a finite nonzero slope although their scale ratio overflows.
+let zero_slope = r::fit_linear_regression([-1.0e-308,0.0,1.0e-308],
+                                          [1.0e308,-1.0e308,1.0e308]);
+test::assert(zero_slope.is_valid,"orthogonal finite samples");
+test::assert_near(zero_slope.slope,0.0,0.0,"zero slope survives extreme scale ratio");
+test::assert_near(zero_slope.intercept / 1.0e308,1.0/3.0,1.0e-14,"finite intercept");
+test::assert_near(zero_slope.r_squared,0.0,1.0e-14,"orthogonal fit quality");
+let lo = 1.0e300;
+let hi = 1.00000001e300;
+let small = r::fit_linear_regression([0.0,1.0e-10,2.0e-10],[lo,0.0,hi]);
+let expected = (hi-lo)/(2.0e-10);
+test::assert(small.is_valid,"finite slope despite overflowing scale ratio");
+test::assert_near(small.slope/expected,1.0,1.0e-7,"endpoint regression slope oracle");
