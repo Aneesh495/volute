@@ -150,3 +150,13 @@ for pair in [[1.0,2.0,2.0],[2.0,3.0,2.0],[-3.0,-2.0,-2.0],[-2.0,-1.0,-2.0],[1.0,
 }
 test::assert(d::quantile([1.0e308,1.0e308],0.5)==1.0e308,"large quantile midpoint control");
 test::assert_near(d::quantile([1.0,5.0],0.25),2.0,1.0e-12,"ordinary quarter quantile");
+
+for magnitude in [1.0e16, 1.0e100, 1.0e308] {
+    for residual in [1.0,-1.0] {
+        let value=d::mean([magnitude,residual,-magnitude]);
+        test::assert_near(value,residual/3.0,1.0e-12,"compensated signed residual mean");
+        let reversed=d::mean([-magnitude,residual,magnitude]);
+        test::assert_near(reversed,residual/3.0,1.0e-12,"reversed signed residual mean");
+    }
+}
+test::assert_near(d::mean([1.0,2.0,3.0]),2.0,1.0e-12,"ordinary mean");
