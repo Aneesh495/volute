@@ -25,9 +25,15 @@ fn assert_ne(actual, expected, message) {
 
 // Assert floating point values are close within epsilon
 fn assert_near(actual, expected, epsilon, message) {
-    let diff = (actual * 1.0) - (expected * 1.0);
-    let abs_diff = if diff < 0.0 { -diff } else { diff };
-    if abs_diff > epsilon {
+    let a = actual * 1.0;
+    let b = expected * 1.0;
+    let tolerance = epsilon * 1.0;
+    if !math_is_finite(a) || !math_is_finite(b) || !math_is_finite(tolerance)
+        || math_exact_gt(0.0, tolerance) {
+        throw "Assertion failed: " + message + " (expected finite values and nonnegative finite tolerance)";
+    }
+    let abs_diff = (a - b).abs();
+    if !math_is_finite(abs_diff) || math_exact_gt(abs_diff, tolerance) {
         throw "Assertion failed: " + message + " (diff: " + abs_diff.to_string() + " > " + epsilon.to_string() + ")";
     }
 }
