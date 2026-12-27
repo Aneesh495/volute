@@ -171,12 +171,14 @@ fn quantile(arr, p) {
     if !math_exact_gt(weight,0.5) && !math_exact_gt(0.5,weight) {
         return median([a,b]);
     }
-    // Same-sign endpoints admit a finite difference; preserve equal tiny
-    // endpoints instead of separately rounding two subnormal products.
-    if (a >= 0.0 && b >= 0.0) || (a <= 0.0 && b <= 0.0) {
-        return a + (b - a) * weight;
+    // Fuse a representable span with the endpoint so non-midpoint
+    // subnormal interpolants round only once.
+    let span = b-a;
+    if !math_exact_gt(span,1.7976931348623157e308) &&
+       !math_exact_gt(-span,1.7976931348623157e308) {
+        return math_fma(span,weight,a);
     }
-    // Opposite-sign endpoints may have an overflowing difference.
+    // Opposite-sign extreme endpoints may have an overflowing difference.
     return a * (1.0 - weight) + b * weight;
 }
 

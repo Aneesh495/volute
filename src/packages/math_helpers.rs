@@ -4,6 +4,7 @@ pub fn register(engine: &mut Engine) {
     // Rhai language-level float comparisons use an approximate equality
     // policy. The scaled norm needs exact ordering at the origin.
     engine.register_fn("math_exact_gt", |a: f64, b: f64| -> bool { a > b });
+    engine.register_fn("math_fma", |a: f64, b: f64, c: f64| -> f64 { a.mul_add(b, c) });
     engine.register_fn("atan2", |y: f64, x: f64| -> f64 {
         y.atan2(x)
     });

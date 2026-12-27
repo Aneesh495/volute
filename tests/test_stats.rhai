@@ -160,3 +160,14 @@ for magnitude in [1.0e16, 1.0e100, 1.0e308] {
     }
 }
 test::assert_near(d::mean([1.0,2.0,3.0]),2.0,1.0e-12,"ordinary mean");
+
+
+// Non-midpoint quarter-point exact integer-unit ties, measured in
+// dimensionless units to avoid Rhai's approximate tiny equality.
+for row in [[1.0,3.0,0.25,2.0],[-3.0,-1.0,0.75,-2.0],
+            [1.0,5.0,0.25,2.0],[-1.0,1.0,0.25,0.0],
+            [1.0,2.0,0.75,2.0]] {
+    let actual=d::quantile([row[0]*unit,row[1]*unit],row[2])/unit;
+    test::assert(math_exact_gt(actual,row[3]-0.25)&&math_exact_gt(row[3]+0.25,actual),
+        "fused non-midpoint subnormal quantile");
+}
