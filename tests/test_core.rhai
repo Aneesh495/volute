@@ -149,3 +149,18 @@ for item in [[nan,0.0,1.0],[0.0,nan,1.0],[inf,inf,1.0],
 test::assert_near(1.0,1.0,0.0,"exact equality remains valid");
 test::assert_near(2.0,1.0,1.0,"inclusive tolerance remains valid");
 test::assert_near(1.0e-30,0.0,1.0e-30,"tiny inclusive tolerance remains valid");
+
+// Finite affine interpolation must not overflow a representable result.
+let giant=1.0e308;
+for item in [[-giant,giant,0.0,-1.0],[-giant,giant,0.25,-0.5],[-giant,giant,0.5,0.0],
+             [-giant,giant,0.75,0.5],[-giant,giant,1.0,1.0],[giant,-giant,0.25,0.5]] {
+    test::assert_near(m::lerp(item[0],item[1],item[2])/giant,item[3],1e-14,"finite extreme lerp");
+}
+let quantum=5e-324;
+for item in [[1.0,2.0,0.5,2.0],[2.0,3.0,0.5,2.0],[1.0,3.0,0.25,2.0],
+             [-3.0,-1.0,0.75,-2.0]] {
+    let actual=m::lerp(item[0]*quantum,item[1]*quantum,item[2])/quantum;
+    test::assert(math_exact_gt(actual,item[3]-0.25)&&math_exact_gt(item[3]+0.25,actual),"subnormal affine interpolation");
+}
+test::assert_eq(m::lerp(2,6,1),6,"integer endpoint");
+test::assert_near(m::lerp(2.0,6.0,0.25),3.0,1e-14,"ordinary linear interpolation");
