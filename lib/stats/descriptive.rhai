@@ -203,19 +203,50 @@ fn iqr(arr) {
     return q3 - q1;
 }
 
+// Normalize represented scalar coordinates before computing shape moments.
+// Translation and positive scaling preserve standardized moments, while an
+// absolute rounded mean or unrepresentable standard deviation can corrupt them.
+fn shape_sample(arr) {
+    let anchor = arr[0] * 1.0;
+    let shifted = [];
+    let scale = 0.0;
+    let input_scale = 0.0;
+    let overflowed = false;
+    let max_finite = 1.7976931348623157e308;
+    for item in arr {
+        let x = item * 1.0;
+        if x != x || math_exact_gt(x.abs(),max_finite) { return arr; }
+        if math_exact_gt(x.abs(),input_scale) { input_scale = x.abs(); }
+        let d = x-anchor;
+        if math_exact_gt(d.abs(),max_finite) { overflowed = true; }
+        else if math_exact_gt(d.abs(),scale) { scale = d.abs(); }
+        shifted.push(d);
+    }
+    let normalized = [];
+    if overflowed {
+        for item in arr { normalized.push((item*1.0)/input_scale); }
+    } else if math_exact_gt(scale,0.0) {
+        for d in shifted { normalized.push(d/scale); }
+    } else {
+        return shifted;
+    }
+    return normalized;
+}
+
 // Sample skewness (third standardized moment)
 fn skewness(arr) {
     if arr.len() < 3 {
         return 0.0;
     }
-    let m = mean(arr);
-    let s = stddev(arr);
+    let sample = shape_sample(arr);
+    let m = mean(sample);
+    let s = stddev(sample);
     if s == 0.0 {
         return 0.0;
     }
     let n = arr.len() * 1.0;
     let sum_cube = 0.0;
-    for x in arr {
+    for x in sample {
         let z = ((x * 1.0) - m) / s;
         sum_cube += z * z * z;
     }
@@ -228,14 +259,15 @@ fn excess_kurtosis(arr) {
     if arr.len() < 4 {
         return 0.0;
     }
-    let m = mean(arr);
-    let s = stddev(arr);
+    let sample = shape_sample(arr);
+    let m = mean(sample);
+    let s = stddev(sample);
     if s == 0.0 {
         return 0.0;
     }
     let n = arr.len() * 1.0;
     let sum_quad = 0.0;
-    for x in arr {
+    for x in sample {
         let z = ((x * 1.0) - m) / s;
         sum_quad += z * z * z * z;
     }

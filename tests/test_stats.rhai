@@ -184,3 +184,15 @@ for residual in [1.0e-300,-1.0e-300] {
     test::assert(math_exact_gt(reordered,0.333333333332) && math_exact_gt(0.333333333335,reordered),
         "compensated finite cancellation preserves tiny initial residual");
 }
+
+let base_shape=[0.0,2.0,2.0,4.0,4.0,4.0];
+let offset_shape=[1e16,1e16+2.0,1e16+2.0,1e16+4.0,1e16+4.0,1e16+4.0];
+let tiny_shape=[0.0,2e-300,2e-300,4e-300,4e-300,4e-300];
+let expected_skew=d::skewness(base_shape);
+let expected_kurt=d::excess_kurtosis(base_shape);
+for sample in [offset_shape,tiny_shape] {
+    test::assert_near(d::skewness(sample),expected_skew,1e-10,"shape skew is translation and scale invariant");
+    test::assert_near(d::excess_kurtosis(sample),expected_kurt,1e-10,"shape kurtosis is translation and scale invariant");
+}
+test::assert_near(d::excess_kurtosis([-1e308,0.0,0.0,1e308]),
+    d::excess_kurtosis([-1.0,0.0,0.0,1.0]),1e-10,"shape kurtosis avoids overflowing span");
