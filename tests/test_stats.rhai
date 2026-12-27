@@ -209,3 +209,23 @@ for scale in [1.0, 1.0e-200, 1.0e150] {
 let offset_x = [1.0e16,1.0e16+2.0,1.0e16+4.0,1.0e16+6.0];
 test::assert_near(r::pearson_correlation(offset_x,[0,1,2,3]),1.0,1.0e-12,"offset Pearson");
 test::assert_near(r::pearson_correlation([1,1,1],[1,2,3]),0.0,1.0e-12,"constant Pearson");
+
+
+// Centered regression must preserve represented variation before squaring.
+for scale in [1.0,1.0e-200,1.0e150] {
+    let fit = r::fit_linear_regression([0.0,scale,2.0*scale,3.0*scale],
+                                      [0.0,2.0*scale,4.0*scale,6.0*scale]);
+    test::assert(fit.is_valid,"nonconstant scaled OLS");
+    test::assert_near(fit.slope,2.0,1.0e-12,"scaled slope");
+    test::assert_near(fit.r_squared,1.0,1.0e-12,"scaled fit quality");
+}
+let translated = r::fit_linear_regression([1.0e16,1.0e16+2.0,1.0e16+4.0,1.0e16+6.0],
+                                         [0.0,1.0,2.0,3.0]);
+test::assert(translated.is_valid,"translated nonconstant OLS");
+test::assert_near(translated.slope,0.5,1.0e-12,"translated slope");
+test::assert_near(translated.r_squared,1.0,1.0e-12,"translated fit quality");
+let constant = r::fit_linear_regression([1,2,3],[7,7,7]);
+test::assert(constant.is_valid,"constant response OLS");
+test::assert_near(constant.slope,0.0,1.0e-12,"constant response slope");
+test::assert_near(constant.r_squared,1.0,1.0e-12,"constant response fit");
+test::assert(!r::fit_linear_regression([1,1,1],[1,2,3]).is_valid,"constant predictor invalid");
