@@ -17,32 +17,46 @@ fn mean(arr) {
         }
     }
     let n = arr.len() * 1.0;
-    // Test finite magnitudes before summing: the runtime's comparison of
-    // an already-overflowed total is not suitable for selecting the fallback.
-    if scale > 1.0e308 / n {
-        let normalized = 0.0;
-        let correction = 0.0;
-        for x in arr {
-            let value = (x * 1.0) / scale;
-            let next = normalized + value;
-            correction += if normalized.abs() >= value.abs() {
-                (normalized-next)+value
-            } else { (value-next)+normalized };
-            normalized = next;
-        }
-        return ((normalized + correction) / n) * scale;
-    }
+    // Prefer the represented values themselves while both compensated
+    // components and their total remain finite. Normalizing preemptively
+    // can erase a small residual even when large terms cancel exactly.
     let sum = 0.0;
     let correction = 0.0;
+    let overflowed = false;
+    let max_finite = 1.7976931348623157e308;
     for x in arr {
         let value = x * 1.0;
         let next = sum + value;
+        if math_exact_gt(next,max_finite) || math_exact_gt(-next,max_finite) {
+            overflowed = true;
+            break;
+        }
         correction += if sum.abs() >= value.abs() {
             (sum-next)+value
         } else { (value-next)+sum };
         sum = next;
+        if math_exact_gt(correction,max_finite) || math_exact_gt(-correction,max_finite) {
+            overflowed = true;
+            break;
+        }
     }
-    return (sum + correction) / n;
+    let total = sum + correction;
+    if !overflowed && !math_exact_gt(total,max_finite) && !math_exact_gt(-total,max_finite) {
+        return total / n;
+    }
+
+    // Only an actually overflowing accumulation needs the scaled fallback.
+    let normalized = 0.0;
+    let normalized_correction = 0.0;
+    for x in arr {
+        let value = (x * 1.0) / scale;
+        let next = normalized + value;
+        normalized_correction += if normalized.abs() >= value.abs() {
+            (normalized-next)+value
+        } else { (value-next)+normalized };
+        normalized = next;
+    }
+    return ((normalized + normalized_correction) / n) * scale;
 }
 
 // Center relative to the represented first abscissa, then normalize
