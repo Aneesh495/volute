@@ -18,7 +18,35 @@ fn clamp(val, min_val, max_val) {
 
 // Linear interpolation between two points
 fn lerp(start, finish, t) {
-    return start + (finish - start) * t;
+    // Preserve the integer path and out-of-interval extrapolation semantics.
+    if type_of(start) != "f64" && type_of(finish) != "f64" && type_of(t) != "f64" {
+        return start + (finish-start)*t;
+    }
+    let a=start*1.0;
+    let b=finish*1.0;
+    let w=t*1.0;
+    let max_finite=1.7976931348623157e308;
+    if a!=a || b!=b || w!=w || math_exact_gt(a.abs(),max_finite) ||
+       math_exact_gt(b.abs(),max_finite) || math_exact_gt(0.0,w) || math_exact_gt(w,1.0) {
+        return start + (finish-start)*t;
+    }
+    // Endpoints and midpoint are evaluated before any potentially
+    // overflowing difference or separately rounded subnormal increment.
+    if !math_exact_gt(w,0.0) { return a; }
+    if !math_exact_gt(1.0,w) { return b; }
+    if !math_exact_gt(w,0.5) && !math_exact_gt(0.5,w) {
+        let combined=a+b;
+        if math_exact_gt(combined.abs(),max_finite) { return a/2.0+b/2.0; }
+        return combined/2.0;
+    }
+    let span=b-a;
+    if math_exact_gt(span.abs(),max_finite) {
+        return a*(1.0-w)+b*w;
+    }
+    let primary=math_fma(span,w,a);
+    let virtual=span-b;
+    let low=(b-(span-virtual))+((-a)-virtual);
+    return math_fma(low,w,primary);
 }
 
 // Absolute value for numeric types
