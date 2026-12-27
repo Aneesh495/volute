@@ -171,3 +171,16 @@ for row in [[1.0,3.0,0.25,2.0],[-3.0,-1.0,0.75,-2.0],
     test::assert(math_exact_gt(actual,row[3]-0.25)&&math_exact_gt(row[3]+0.25,actual),
         "fused non-midpoint subnormal quantile");
 }
+
+
+// A finite raw compensated total must not be normalized just because
+// intermediate input magnitudes are large. The scaled residual underflows.
+for residual in [1.0e-300,-1.0e-300] {
+    let got = d::mean([1.0e308,-1.0e308,residual]);
+    let ratio = got/residual;
+    test::assert(math_exact_gt(ratio,0.333333333332) && math_exact_gt(0.333333333335,ratio),
+        "large cancelling values preserve tiny finite mean");
+    let reordered = d::mean([residual,1.0e308,-1.0e308])/residual;
+    test::assert(math_exact_gt(reordered,0.333333333332) && math_exact_gt(0.333333333335,reordered),
+        "compensated finite cancellation preserves tiny initial residual");
+}
