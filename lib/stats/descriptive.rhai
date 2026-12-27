@@ -154,6 +154,11 @@ fn quantile(arr, p) {
     }
     let a = sorted[low] * 1.0;
     let b = sorted[high] * 1.0;
+    // Reuse the one-rounding midpoint for exact half weights. The
+    // difference-first formula rounds a subnormal half-increment too early.
+    if !math_exact_gt(weight,0.5) && !math_exact_gt(0.5,weight) {
+        return median([a,b]);
+    }
     // Same-sign endpoints admit a finite difference; preserve equal tiny
     // endpoints instead of separately rounding two subnormal products.
     if (a >= 0.0 && b >= 0.0) || (a <= 0.0 && b <= 0.0) {

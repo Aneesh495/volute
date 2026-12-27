@@ -142,3 +142,11 @@ for triple in [[1.0,2.0,2.0],[2.0,3.0,2.0],[-3.0,-2.0,-2.0],[-2.0,-1.0,-2.0]] {
         "subnormal median rounds adjacent ties once");
 }
 test::assert(!math_exact_gt(d::median([1.0e308,1.0e308]),1.0e308),"large finite midpoint control");
+
+for pair in [[1.0,2.0,2.0],[2.0,3.0,2.0],[-3.0,-2.0,-2.0],[-2.0,-1.0,-2.0],[1.0,1.0,1.0]] {
+    let value=d::quantile([pair[0]*unit,pair[1]*unit],0.5)/unit;
+    test::assert(math_exact_gt(value,pair[2]-0.25) && math_exact_gt(pair[2]+0.25,value),
+        "subnormal quantile preserves adjacent midpoint ties");
+}
+test::assert(d::quantile([1.0e308,1.0e308],0.5)==1.0e308,"large quantile midpoint control");
+test::assert_near(d::quantile([1.0,5.0],0.25),2.0,1.0e-12,"ordinary quarter quantile");
