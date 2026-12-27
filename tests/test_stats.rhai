@@ -196,3 +196,16 @@ for sample in [offset_shape,tiny_shape] {
 }
 test::assert_near(d::excess_kurtosis([-1e308,0.0,0.0,1e308]),
     d::excess_kurtosis([-1.0,0.0,0.0,1.0]),1e-10,"shape kurtosis avoids overflowing span");
+
+
+// Pearson correlation should not depend on the units or represented offset.
+for scale in [1.0, 1.0e-200, 1.0e150] {
+    let xv = [0.0, 1.0*scale, 2.0*scale, 3.0*scale];
+    let yv = [0.0, 2.0*scale, 4.0*scale, 6.0*scale];
+    let neg = [6.0*scale,4.0*scale,2.0*scale,0.0];
+    test::assert_near(r::pearson_correlation(xv,yv),1.0,1.0e-12,"scaled positive Pearson");
+    test::assert_near(r::pearson_correlation(xv,neg),-1.0,1.0e-12,"scaled negative Pearson");
+}
+let offset_x = [1.0e16,1.0e16+2.0,1.0e16+4.0,1.0e16+6.0];
+test::assert_near(r::pearson_correlation(offset_x,[0,1,2,3]),1.0,1.0e-12,"offset Pearson");
+test::assert_near(r::pearson_correlation([1,1,1],[1,2,3]),0.0,1.0e-12,"constant Pearson");
