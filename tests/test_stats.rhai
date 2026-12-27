@@ -131,3 +131,14 @@ test::assert(math_exact_gt(sample_ratio,0.999999999999) && math_exact_gt(1.00000
 let pop_ratio=d::population_variance([-1.0e154,1.0e154])/1.0e308;
 test::assert(math_exact_gt(pop_ratio,0.999999999999) && math_exact_gt(1.000000000001,pop_ratio), "finite population variance exact bounds");
 test::assert_near(d::variance([1.0e12,1.0e12+1.0,1.0e12+2.0]),1.0,1.0e-12,"translated variance");
+
+
+// Adjacent subnormal values have exact midpoint ties. Compare the
+// dimensionless ratios using the exact comparator, not approximate equality.
+let unit=5.0e-324;
+for triple in [[1.0,2.0,2.0],[2.0,3.0,2.0],[-3.0,-2.0,-2.0],[-2.0,-1.0,-2.0]] {
+    let got=d::median([triple[0]*unit,triple[1]*unit])/unit;
+    test::assert(math_exact_gt(got,triple[2]-0.25) && math_exact_gt(triple[2]+0.25,got),
+        "subnormal median rounds adjacent ties once");
+}
+test::assert(!math_exact_gt(d::median([1.0e308,1.0e308]),1.0e308),"large finite midpoint control");
