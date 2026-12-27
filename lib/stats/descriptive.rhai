@@ -90,6 +90,21 @@ fn scaled_dispersion(arr, denominator, squared) {
         shifted = [];
         for x in arr { shifted.push((x * 1.0)/factor); }
     }
+    // Scale subnormal residuals before centering, or the half-unit
+    // mean rounds away before subtraction. Rescale only the result.
+    if !overflowed {
+        let residual_scale = 0.0;
+        for value in shifted {
+            if math_exact_gt(value.abs(),residual_scale) { residual_scale = value.abs(); }
+        }
+        let min_normal = 2.2250738585072014e-308;
+        if math_exact_gt(residual_scale,0.0) && math_exact_gt(min_normal,residual_scale) {
+            factor = min_normal;
+            let normalized = [];
+            for value in shifted { normalized.push(value/factor); }
+            shifted = normalized;
+        }
+    }
     let center = mean(shifted);
     let residuals = [];
     let scale = 0.0;
@@ -106,7 +121,7 @@ fn scaled_dispersion(arr, denominator, squared) {
         norm_sq += z*z;
     }
     let mean_sq = norm_sq/denominator;
-    if squared && !overflowed {
+    if squared && !overflowed && factor == 1.0 {
         return (mean_sq*scale)*scale;
     }
     let deviation = (mean_sq.sqrt()*scale)*factor;

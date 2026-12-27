@@ -245,3 +245,19 @@ let small = r::fit_linear_regression([0.0,1.0e-10,2.0e-10],[lo,0.0,hi]);
 let expected = (hi-lo)/(2.0e-10);
 test::assert(small.is_valid,"finite slope despite overflowing scale ratio");
 test::assert_near(small.slope/expected,1.0,1.0e-7,"endpoint regression slope oracle");
+
+    
+// Four samples with a single one-unit outlier have sample standard
+// deviation exactly half that unit. Binary64 ties-to-even gives zero.
+for row in [[0.0,0.0,0.0,1.0],[1.0,0.0,0.0,0.0],
+            [1.0,1.0,1.0,0.0],[-1.0,-1.0,-1.0,0.0],
+            [1.0,1.0,1.0,2.0]] {
+    let sample=[];
+    for v in row { sample.push(v*unit); }
+    let measured=d::stddev(sample)/unit;
+    test::assert(math_exact_gt(0.25,measured),"subnormal sample half-unit deviation rounds to zero");
+}
+let normal_control=d::stddev([0.0,0.0,0.0,2.0*unit])/unit;
+test::assert(math_exact_gt(normal_control,0.75)&&math_exact_gt(1.25,normal_control),
+    "subnormal sample full-unit deviation stays representable");
+test::assert_near(d::stddev([0.0,0.0,0.0,2.0]),1.0,1.0e-12,"ordinary sample dispersion");
