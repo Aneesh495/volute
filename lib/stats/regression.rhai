@@ -6,6 +6,35 @@ import "lib/stats/descriptive" as descriptive;
  * Implements linear slope, intercept, correlation coefficient, and predictions.
  */
 
+// Center in represented residual coordinates before normalizing. Scaling
+// avoids overflow and underflow in products of finite scalar samples.
+fn regression_coordinates(values) {
+    let anchor = values[0]*1.0;
+    let raw_scale = 0.0;
+    let scale = 0.0;
+    let shifted = [];
+    let overflowed = false;
+    for value in values {
+        let x = value*1.0;
+        if math_exact_gt(x.abs(),raw_scale) { raw_scale = x.abs(); }
+        let difference = x-anchor;
+        if math_exact_gt(difference.abs(),1.7976931348623157e308) {
+            overflowed = true;
+        } else if math_exact_gt(difference.abs(),scale) {
+            scale = difference.abs();
+        }
+        shifted.push(difference);
+    }
+    let normalized = [];
+    if overflowed {
+        for value in values { normalized.push((value*1.0)/raw_scale); }
+        return #{values:normalized,scale:raw_scale};
+    }
+    if !math_exact_gt(scale,0.0) { return #{values:shifted,scale:0.0}; }
+    for difference in shifted { normalized.push(difference/scale); }
+    return #{values:normalized,scale:scale};
+}
+
 // Fit simple linear regression y = slope * x + intercept
 fn fit_linear_regression(xs, ys) {
     if xs.len() != ys.len() || xs.len() < 2 {
@@ -17,51 +46,41 @@ fn fit_linear_regression(xs, ys) {
         };
     }
 
-    let n = xs.len() * 1.0;
-    let sum_x = 0.0;
-    let sum_y = 0.0;
-    let sum_xy = 0.0;
-    let sum_xx = 0.0;
-    let sum_yy = 0.0;
-
+    let a = regression_coordinates(xs);
+    let b = regression_coordinates(ys);
+    let mean_x = descriptive::mean(a.values);
+    let mean_y = descriptive::mean(b.values);
+    let xx = 0.0;
+    let yy = 0.0;
+    let cross = 0.0;
     for i in 0..xs.len() {
-        let x = xs[i] * 1.0;
-        let y = ys[i] * 1.0;
-        sum_x += x;
-        sum_y += y;
-        sum_xy += x * y;
-        sum_xx += x * x;
-        sum_yy += y * y;
+        let x = a.values[i] - mean_x;
+        let y = b.values[i] - mean_y;
+        xx += x*x;
+        yy += y*y;
+        cross += x*y;
     }
 
-    let denom = n * sum_xx - sum_x * sum_x;
-    if denom == 0.0 {
+    if !math_exact_gt(xx,0.0) {
         return #{
             slope: 0.0,
-            intercept: sum_y / n,
+            intercept: descriptive::mean(ys),
             r_squared: 0.0,
             is_valid: false
         };
     }
 
-    let slope = (n * sum_xy - sum_x * sum_y) / denom;
-    let intercept = (sum_y - slope * sum_x) / n;
-
-    // Compute R-squared
-    let mean_y = sum_y / n;
-    let ss_tot = 0.0;
-    let ss_res = 0.0;
+    let normalized_slope = cross/xx;
+    let slope = if !math_exact_gt(b.scale,0.0) { 0.0 }
+                else { normalized_slope * (b.scale/a.scale) };
+    let intercept = descriptive::mean(ys) - slope * descriptive::mean(xs);
+    let residual = 0.0;
     for i in 0..xs.len() {
-        let y = ys[i] * 1.0;
-        let pred = slope * (xs[i] * 1.0) + intercept;
-        let diff_tot = y - mean_y;
-        let diff_res = y - pred;
-        ss_tot += diff_tot * diff_tot;
-        ss_res += diff_res * diff_res;
+        let difference = (b.values[i]-mean_y) -
+            normalized_slope*(a.values[i]-mean_x);
+        residual += difference*difference;
     }
-
-    let r_sq = if ss_tot == 0.0 { 1.0 } else { 1.0 - (ss_res / ss_tot) };
-
+    let r_sq = if !math_exact_gt(yy,0.0) { 1.0 } else { 1.0-residual/yy };
     return #{
         slope: slope,
         intercept: intercept,
