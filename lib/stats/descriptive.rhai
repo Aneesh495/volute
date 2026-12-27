@@ -45,7 +45,58 @@ fn mean(arr) {
         return total / n;
     }
 
-    // Only an actually overflowing accumulation needs the scaled fallback.
+    // A finite sum may cross the representable range only because like
+    // signs arrived first. Retry in a sign-balanced order before dividing
+    // by the maximum magnitude, which could discard a tiny residual.
+    let positives = [];
+    let negatives = [];
+    let all_finite = true;
+    for x in arr {
+        let value = x * 1.0;
+        if value != value || math_exact_gt(value.abs(),max_finite) {
+            all_finite = false;
+            break;
+        }
+        if math_exact_gt(0.0,value) { negatives.push(value); }
+        else { positives.push(value); }
+    }
+    if all_finite {
+        let pi = 0;
+        let ni = 0;
+        sum = 0.0;
+        correction = 0.0;
+        overflowed = false;
+        for unused in 0..arr.len() {
+            let value = 0.0;
+            if ni < negatives.len() && (pi >= positives.len() || math_exact_gt(sum,0.0)) {
+                value = negatives[ni];
+                ni += 1;
+            } else {
+                value = positives[pi];
+                pi += 1;
+            }
+            let next = sum + value;
+            if math_exact_gt(next,max_finite) || math_exact_gt(-next,max_finite) {
+                overflowed = true;
+                break;
+            }
+            correction += if sum.abs() >= value.abs() {
+                (sum-next)+value
+            } else { (value-next)+sum };
+            sum = next;
+            if math_exact_gt(correction,max_finite) || math_exact_gt(-correction,max_finite) {
+                overflowed = true;
+                break;
+            }
+        }
+        total = sum + correction;
+        if !overflowed && !math_exact_gt(total,max_finite) && !math_exact_gt(-total,max_finite) {
+            return total / n;
+        }
+    }
+
+    // A genuinely overflowing represented total still needs scaling.
+
     let normalized = 0.0;
     let normalized_correction = 0.0;
     for x in arr {
