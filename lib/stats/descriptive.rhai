@@ -21,16 +21,28 @@ fn mean(arr) {
     // an already-overflowed total is not suitable for selecting the fallback.
     if scale > 1.0e308 / n {
         let normalized = 0.0;
+        let correction = 0.0;
         for x in arr {
-            normalized += (x * 1.0) / scale;
+            let value = (x * 1.0) / scale;
+            let next = normalized + value;
+            correction += if normalized.abs() >= value.abs() {
+                (normalized-next)+value
+            } else { (value-next)+normalized };
+            normalized = next;
         }
-        return (normalized / n) * scale;
+        return ((normalized + correction) / n) * scale;
     }
     let sum = 0.0;
+    let correction = 0.0;
     for x in arr {
-        sum += x * 1.0;
+        let value = x * 1.0;
+        let next = sum + value;
+        correction += if sum.abs() >= value.abs() {
+            (sum-next)+value
+        } else { (value-next)+sum };
+        sum = next;
     }
-    return sum / n;
+    return (sum + correction) / n;
 }
 
 // Center relative to the represented first abscissa, then normalize
