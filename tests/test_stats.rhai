@@ -274,3 +274,19 @@ for row in [[-b_edge,1.0,1.0-p_edge,-p_edge],[-1.0,b_edge,p_edge,p_edge],
     test::assert(!math_exact_gt(value,row[3]) && !math_exact_gt(row[3],value),
         "finite quantile preserves exact cancellation residual");
 }
+
+// Overflowed same-sign prefixes need not imply a zero scaled residual.
+// Every row has exactly cancelling large represented values plus an
+// independently specified tiny residual, yielding a finite nonzero mean.
+for residual in [1.0e-300,-1.0e-300,1.0e-200,-1.0e-200] {
+    for row in [[1.0e308,1.0e308,-1.0e308,-1.0e308,residual],
+                [-1.0e308,-1.0e308,1.0e308,1.0e308,residual],
+                [1.0e308,residual,1.0e308,-1.0e308,-1.0e308]] {
+        let fraction=d::mean(row)/residual;
+        test::assert(math_exact_gt(fraction,0.199999999999) && math_exact_gt(0.200000000001,fraction),
+            "overflowed prefix preserves finite signed residual mean");
+    }
+}
+let tiny_mean=d::mean([1.0e308,1.0e308,-1.0e308,-1.0e308,4.0*unit])/unit;
+test::assert(!math_exact_gt(tiny_mean,1.0)&&!math_exact_gt(1.0,tiny_mean),
+    "overflowed prefix preserves subnormal rounded mean");
