@@ -116,11 +116,16 @@ fn median(arr) {
     }
     let m1 = sorted[(n / 2) - 1] * 1.0;
     let m2 = sorted[n / 2] * 1.0;
-    // Same-sign endpoints can overflow when added, even when the midpoint fits.
-    if (m1 >= 0.0 && m2 >= 0.0) || (m1 <= 0.0 && m2 <= 0.0) {
-        return m1 + (m2 - m1) / 2.0;
+    // Sum before division for subnormal ties; rounding only the small
+    // difference before addition can pick the wrong even significand.
+    // An overflowing signed sum of finite endpoints is the exceptional
+    // case where halving each normal endpoint first is exact.
+    let combined = m1 + m2;
+    if math_exact_gt(combined,1.7976931348623157e308) ||
+       math_exact_gt(-combined,1.7976931348623157e308) {
+        return m1 / 2.0 + m2 / 2.0;
     }
-    return (m1 + m2) / 2.0;
+    return combined / 2.0;
 }
 
 // Compute estimated quantile p in range [0.0, 1.0]
