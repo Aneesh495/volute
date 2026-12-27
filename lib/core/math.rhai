@@ -33,14 +33,20 @@ fn abs(val) {
 fn gcd(a, b) {
     let x = a;
     let y = b;
-    if x < 0 { x = -x; }
-    if y < 0 { y = -y; }
+    // The signed range contains one more negative value than positive.
+    // Work in the nonpositive domain so the minimum integer never needs abs.
+    if x > 0 { x = -x; }
+    if y > 0 { y = -y; }
     while y != 0 {
+        if y == -1 { return 1; }
         let temp = y;
         y = x % y;
+        if y > 0 { y = -y; }
         x = temp;
     }
-    return x;
+    let min_integer = -9223372036854775807 - 1;
+    if x == min_integer { throw "GCD exceeds signed integer range"; }
+    return -x;
 }
 
 // Compute least common multiple

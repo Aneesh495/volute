@@ -123,3 +123,13 @@ test::assert_eq(max_profile.merged, 9223372036854775744, "no expanded list or in
 let rejected = false;
 try { m::partition_carry_profile(-1); } catch (err) { rejected = true; }
 test::assert(rejected, "negative multiplicity rejected");
+
+
+let signed_min = -9223372036854775807 - 1;
+test::assert_eq(m::gcd(signed_min, 3), 1, "minimum integer and coprime divisor");
+test::assert_eq(m::gcd(signed_min, -2), 2, "minimum integer and signed even divisor");
+test::assert_eq(m::gcd(-1, signed_min), 1, "minimum integer and unit divisor");
+test::assert_eq(m::gcd(0, -12), 12, "negative gcd magnitude");
+let gcd_overflow = false;
+try { m::gcd(signed_min, 0); } catch (err) { gcd_overflow = true; }
+test::assert(gcd_overflow, "unrepresentable gcd is explicit");
