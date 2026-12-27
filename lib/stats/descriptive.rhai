@@ -33,37 +33,74 @@ fn mean(arr) {
     return sum / n;
 }
 
-// Compute sample variance using two-pass algorithm for numerical stability
+// Center relative to the represented first abscissa, then normalize
+// deviations before squaring. This preserves a finite standard deviation
+// even when the corresponding variance is not representable.
+fn scaled_dispersion(arr, denominator, squared) {
+    let anchor = arr[0] * 1.0;
+    let shifted = [];
+    let input_scale = 0.0;
+    let overflowed = false;
+    for x in arr {
+        let value = x * 1.0;
+        let magnitude = if math_exact_gt(0.0,value) { -value } else { value };
+        if value != value || math_exact_gt(magnitude,1.7976931348623157e308) {
+            // Preserve the former nonfinite arithmetic behavior.
+            let m = mean(arr);
+            let ss = 0.0;
+            for q in arr { let d = (q*1.0)-m; ss += d*d; }
+            let v = ss/denominator;
+            return if squared { v } else { v.sqrt() };
+        }
+        if math_exact_gt(magnitude,input_scale) { input_scale = magnitude; }
+        let diff = value-anchor;
+        let abs_diff = if math_exact_gt(0.0,diff) { -diff } else { diff };
+        if math_exact_gt(abs_diff,1.7976931348623157e308) { overflowed = true; }
+        shifted.push(diff);
+    }
+    let factor = 1.0;
+    if overflowed {
+        factor = input_scale;
+        shifted = [];
+        for x in arr { shifted.push((x * 1.0)/factor); }
+    }
+    let center = mean(shifted);
+    let residuals = [];
+    let scale = 0.0;
+    for x in shifted {
+        let diff = x-center;
+        residuals.push(diff);
+        let magnitude = if math_exact_gt(0.0,diff) { -diff } else { diff };
+        if math_exact_gt(magnitude,scale) { scale = magnitude; }
+    }
+    if !math_exact_gt(scale,0.0) { return 0.0; }
+    let norm_sq = 0.0;
+    for x in residuals {
+        let z = x/scale;
+        norm_sq += z*z;
+    }
+    let mean_sq = norm_sq/denominator;
+    if squared && !overflowed {
+        return (mean_sq*scale)*scale;
+    }
+    let deviation = (mean_sq.sqrt()*scale)*factor;
+    if squared { return deviation*deviation; }
+    return deviation;
+}
+
 fn variance(arr) {
-    if arr.len() < 2 {
-        return 0.0;
-    }
-    let m = mean(arr);
-    let sum_sq = 0.0;
-    for x in arr {
-        let diff = (x * 1.0) - m;
-        sum_sq += diff * diff;
-    }
-    return sum_sq / ((arr.len() - 1) * 1.0);
+    if arr.len() < 2 { return 0.0; }
+    return scaled_dispersion(arr,(arr.len()-1)*1.0,true);
 }
 
-// Compute sample standard deviation
 fn stddev(arr) {
-    return variance(arr).sqrt();
+    if arr.len() < 2 { return 0.0; }
+    return scaled_dispersion(arr,(arr.len()-1)*1.0,false);
 }
 
-// Compute population variance
 fn population_variance(arr) {
-    if arr.is_empty() {
-        return 0.0;
-    }
-    let m = mean(arr);
-    let sum_sq = 0.0;
-    for x in arr {
-        let diff = (x * 1.0) - m;
-        sum_sq += diff * diff;
-    }
-    return sum_sq / (arr.len() * 1.0);
+    if arr.is_empty() { return 0.0; }
+    return scaled_dispersion(arr,arr.len()*1.0,true);
 }
 
 // Compute median using simple selection

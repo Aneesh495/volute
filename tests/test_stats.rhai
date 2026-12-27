@@ -118,3 +118,16 @@ for x in -5..6 {
 }
 let mismatch = d::root_moment_constant_delta([1,2],[1,3]);
 test::assert(!mismatch.lower_equal && mismatch.first_difference == 1, "prefix mismatch not a certificate");
+
+
+// Finite scalar sample and population dispersion can survive unrepresentable
+// raw squares. Ratios make the assertions robust against near-zero comparison.
+for scale in [1.0e200,1.0e-200,1.0e308] {
+    let ratio = d::stddev([-scale,scale])/scale;
+    test::assert(math_exact_gt(ratio,1.414213562372) && math_exact_gt(1.414213562374,ratio), "finite scaled deviation exact bounds");
+}
+let sample_ratio=d::variance([-1.0e154,0.0,1.0e154])/1.0e308;
+test::assert(math_exact_gt(sample_ratio,0.999999999999) && math_exact_gt(1.000000000001,sample_ratio), "finite sample variance exact bounds");
+let pop_ratio=d::population_variance([-1.0e154,1.0e154])/1.0e308;
+test::assert(math_exact_gt(pop_ratio,0.999999999999) && math_exact_gt(1.000000000001,pop_ratio), "finite population variance exact bounds");
+test::assert_near(d::variance([1.0e12,1.0e12+1.0,1.0e12+2.0]),1.0,1.0e-12,"translated variance");
