@@ -28,7 +28,7 @@ fn normal_pdf(x, mean_val, stddev_val) {
     let z = standardized(x, mean_val, sigma);
     // Scale the density in log-space once: the denominator may overflow
     // while the final (possibly subnormal) density remains representable.
-    let exponent = -0.5 * z * z - ln(sigma) - 0.5 * ln(2.0 * PI);
+    let exponent = -0.5 * z * z - ln(sigma) - 0.9189385332046727;
     return exponent.exp();
 }
 
@@ -62,14 +62,14 @@ fn normal_small_tail(z) {
             term *= (-z*z/2.0) / (k*1.0);
             total += term / (2.0*(k*1.0)+1.0);
         }
-        return 0.5 - total / (2.0 * PI).sqrt();
+        return 0.5 - total / 2.5066282746310002;
     }
     let denom = z;
     for j in 0..128 {
         let k = 128 - j;
         denom = z + (k*1.0) / denom;
     }
-    return (-0.5*z*z - ln(denom) - 0.5*ln(2.0*PI)).exp();
+    return (-0.5*z*z - ln(denom) - 0.9189385332046727).exp();
 }
 
 // Normal Cumulative Distribution Function (CDF)
