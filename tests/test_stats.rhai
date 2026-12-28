@@ -310,3 +310,11 @@ for value in [dist::normal_pdf(0.0,0.0,invalid_sigma),dist::normal_cdf(0.0,0.0,i
 test::assert_near(dist::normal_pdf(0.0,0.0,0.0),0.0,0.0,"zero scale density policy");
 test::assert_near(dist::normal_cdf(-1.0,0.0,0.0),0.0,0.0,"zero scale lower policy");
 test::assert_near(dist::normal_cdf(0.0,0.0,0.0),1.0,0.0,"zero scale inclusive policy");
+
+// A finite average can survive an overflowing opposite-sign displacement.
+for values in [[1.0e308,-1.0e308,0.0],[-1.0e308,1.0e308,0.0]] {
+    let acc = s::new_welford();
+    for value in values { acc = s::update_welford(acc,value); }
+    test::assert(math_is_finite(acc.mean) && acc.mean == 0.0,"opposite finite Welford average must stay zero");
+    test::assert(!math_is_finite(s::get_variance(acc)) && math_exact_gt(s::get_variance(acc),0.0),"unrepresentable variance stays positive infinity");
+}
