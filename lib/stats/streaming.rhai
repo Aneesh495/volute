@@ -22,7 +22,10 @@ fn update_welford(acc, x) {
     let val = x * 1.0;
     acc.count += 1;
     let delta = val - acc.mean;
-    acc.mean += delta / (acc.count * 1.0);
+    if !math_is_finite(delta) && math_is_finite(val) && math_is_finite(acc.mean) {
+        let weight = 1.0 / (acc.count * 1.0);
+        acc.mean = acc.mean * (1.0 - weight) + val * weight;
+    } else { acc.mean += delta / (acc.count * 1.0); }
     let delta2 = val - acc.mean;
     acc.m2 += delta * delta2;
 
