@@ -29,6 +29,10 @@ fn haversine_distance(lat1, lon1, lat2, lon2) {
 
     let a = sin_half_phi * sin_half_phi +
             phi1.cos() * phi2.cos() * sin_half_lambda * sin_half_lambda;
+    // On the spherical domain the Haversine is in [0,1]. Binary64
+    // antipodal roundoff may exceed one by an ulp; avoid a negative root.
+    if math_exact_gt(a,1.0) { a=1.0; }
+    if math_exact_gt(0.0,a) { a=0.0; }
 
     let c = 2.0 * a.sqrt().atan2((1.0 - a).sqrt());
     return earth_radius * c;
