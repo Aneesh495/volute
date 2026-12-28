@@ -154,10 +154,30 @@ fn vector_dot(v1, v2) {
         return 0.0;
     }
     let sum = 0.0;
+    let residual = 0.0;
+    let ordinary = false;
     for i in 0..v1.len() {
-        sum += v1[i] * v2[i];
+        // Keep the existing represented product (including integer semantics),
+        // and compensate the subsequent finite floating-point accumulation.
+        let term = (v1[i] * v2[i]) * 1.0;
+        let next = sum + term;
+        if ordinary || !math_is_finite(term) || !math_is_finite(next) {
+            ordinary = true;
+            residual = 0.0;
+        } else {
+            if math_exact_gt(term.abs(), sum.abs()) {
+                residual += (term - next) + sum;
+            } else {
+                residual += (sum - next) + term;
+            }
+            if !math_is_finite(residual) {
+                ordinary = true;
+                residual = 0.0;
+            }
+        }
+        sum = next;
     }
-    return sum;
+    return sum + residual;
 }
 
 // Scale first so squaring representable components does not overflow
