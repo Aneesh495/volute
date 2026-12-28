@@ -69,6 +69,16 @@ test::assert_eq(m3[0][1], 4.0, "mat mul (0,1)");
 test::assert_eq(m3[1][0], 10.0, "mat mul (1,0)");
 test::assert_eq(m3[1][1], 8.0, "mat mul (1,1)");
 
+// Exact triangular determinant controls include overflowing/underflowing inner products.
+let huge = 1.0e200;
+let tiny = 1.0e-200;
+let large_det = mat::det_3x3([[tiny, 2.0, 3.0], [0.0, huge, 4.0], [0.0, 0.0, huge]]);
+test::assert(large_det / huge > 0.999999999999 && large_det / huge < 1.000000000001, "triangular determinant avoids intermediate overflow");
+let small_det = mat::det_3x3([[huge, 0.0, 0.0], [3.0, tiny, 0.0], [4.0, 5.0, tiny]]);
+test::assert(small_det / tiny > 0.999999999999 && small_det / tiny < 1.000000000001, "triangular determinant avoids intermediate underflow");
+test::assert_eq(mat::det_3x3([[0.0, 2.0, 0.0], [0.0, huge, 1.0], [0.0, 0.0, huge]]), 0.0, "singular triangular determinant remains zero");
+test::assert_eq(mat::det_3x3([[1.0, 2.0, 3.0], [0.0, 4.0, 5.0], [1.0, 0.0, 6.0]]), 22.0, "general determinant unchanged");
+
 // 6. KMP Search
 let text = "ABABDABACDABABCABAB";
 let pattern = "ABABCABAB";
