@@ -3,6 +3,7 @@ import "lib/stats/streaming" as s;
 import "lib/stats/outliers" as o;
 import "lib/stats/regression" as r;
 import "lib/testing/assert" as test;
+import "lib/stats/distributions" as dist;
 
 // 1. Descriptive
 let data = [10, 20, 30, 40, 50];
@@ -290,3 +291,12 @@ for residual in [1.0e-300,-1.0e-300,1.0e-200,-1.0e-200] {
 let tiny_mean=d::mean([1.0e308,1.0e308,-1.0e308,-1.0e308,4.0*unit])/unit;
 test::assert(!math_exact_gt(tiny_mean,1.0)&&!math_exact_gt(1.0,tiny_mean),
     "overflowed prefix preserves subnormal rounded mean");
+
+// Tail probabilities are positive even after erf rounds to -1.
+for pair in [[-10.0, 7.61985302416047e-24], [-20.0, 2.75362411860623e-89], [-30.0, 4.906713927148187e-198]] {
+    let actual = dist::normal_cdf(pair[0], 0.0, 1.0);
+    test::assert_near(actual / pair[1], 1.0, 1e-10, "normal lower tail preserves relative mass");
+}
+test::assert(math_exact_gt(dist::normal_cdf(-38.0, 0.0, 1.0), 0.0), "representable subnormal normal tail");
+test::assert_near(dist::normal_pdf(0.0, 0.0, 1.0e308) / 3.989422804014327e-309, 1.0, 1e-10, "finite extreme-scale density");
+test::assert_near(dist::normal_cdf(1.7e308, -1.7e308, 1.7e308), 0.9772498680518208, 1e-10, "standardization avoids overflowing finite difference");
