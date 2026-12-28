@@ -60,6 +60,31 @@ fn test_engine_stats_calculations() {
     assert!(res);
 }
 
+
+#[test]
+fn host_statistics_preserve_finite_extreme_means_and_sample_deviation() {
+    let engine = VoluteEngine::new();
+    let equal: f64 = engine.eval("calc_mean([1.0e308, 1.0e308])").unwrap();
+    assert_eq!(equal, 1.0e308);
+    for script in [
+        "calc_mean([1.0e308, 1.0e308, -1.0e308, -1.0e308, 1.0])",
+        "calc_mean([1.0e308, 1.0, -1.0e308, 1.0e308, -1.0e308])",
+    ] {
+        let mean: f64 = engine.eval(script).unwrap();
+        assert!((mean - 0.2).abs() < 1.0e-15, "{mean}");
+    }
+    let deviation: f64 = engine.eval("calc_stddev([1.0e308, -1.0e308])").unwrap();
+    assert!(deviation.is_finite() && (deviation / 1.0e308 - 2.0f64.sqrt()).abs() < 1.0e-15);
+    let variance: f64 = engine.eval("calc_variance([1.0e308, -1.0e308])").unwrap();
+    assert_eq!(variance, f64::INFINITY);
+    let centered_extreme: f64 = engine.eval("calc_stddev([0.0, 1.7e308, -1.7e308, -1.7e308])").unwrap();
+    assert!(centered_extreme.is_finite() && (centered_extreme / 1.7e308 - (11.0f64/12.0).sqrt()).abs() < 1.0e-15);
+    let translated: f64 = engine.eval("calc_variance([1.0e16, 10000000000000002.0, 10000000000000004.0])").unwrap();
+    assert_eq!(translated, 4.0);
+    let mixed: f64 = engine.eval("calc_mean([2, \"skip\", 4.0])").unwrap();
+    assert_eq!(mixed, 3.0);
+}
+
 #[test]
 fn test_stage_filter_execution() {
     let engine = VoluteEngine::new();
