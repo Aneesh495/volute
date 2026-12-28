@@ -79,6 +79,10 @@ test::assert(small_det / tiny > 0.999999999999 && small_det / tiny < 1.000000000
 test::assert_eq(mat::det_3x3([[0.0, 2.0, 0.0], [0.0, huge, 1.0], [0.0, 0.0, huge]]), 0.0, "singular triangular determinant remains zero");
 test::assert_eq(mat::det_3x3([[1.0, 2.0, 3.0], [0.0, 4.0, 5.0], [1.0, 0.0, 6.0]]), 22.0, "general determinant unchanged");
 
+// Tiny nonzero off-diagonal elements must not trigger the triangular path.
+let near_triangular = mat::det_3x3([[1.0, 0.0, 0.0], [0.0, 1.0, huge], [0.0, tiny, 1.0]]);
+test::assert(!math_exact_gt(near_triangular.abs(), 1.0e-15), "nonzero tiny off-diagonal is not triangular");
+
 // 6. KMP Search
 let text = "ABABDABACDABABCABAB";
 let pattern = "ABABCABAB";
