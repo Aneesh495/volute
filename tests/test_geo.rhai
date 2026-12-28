@@ -26,3 +26,11 @@ let square = [
 ];
 test::assert(poly::point_in_polygon(5.0, 5.0, square), "point inside square");
 test::assert(!poly::point_in_polygon(15.0, 5.0, square), "point outside square");
+
+// Antipodal rounding can move the represented Haversine quantity above one.
+for i in -899..900 {
+    let latitude = i * 0.1;
+    let d = dist::haversine_distance(latitude, 0.0, -latitude, 180.0);
+    test::assert(math_is_finite(d), "antipodal distance finite");
+    test::assert((d - 6371000.0 * 3.141592653589793).abs() < 1.0, "antipodal distance within one meter");
+}
