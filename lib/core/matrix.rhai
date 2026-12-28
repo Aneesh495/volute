@@ -71,6 +71,22 @@ fn mat_mul(a, b) {
     return res;
 }
 
+// For three finite factors, pairing the smallest and largest magnitudes first
+// avoids a range loss caused solely by multiplying the two extremes of the
+// same sign in log-magnitude. The general cofactor path is unchanged.
+fn pivot_magnitude(x) { if x < 0.0 { -x } else { x } }
+
+fn triangular_pivot_product(a, b, c) {
+    let x = a;
+    let y = b;
+    let z = c;
+    if x == 0.0 || y == 0.0 || z == 0.0 { return 0.0; }
+    if pivot_magnitude(x) > pivot_magnitude(y) { let t = x; x = y; y = t; }
+    if pivot_magnitude(y) > pivot_magnitude(z) { let t = y; y = z; z = t; }
+    if pivot_magnitude(x) > pivot_magnitude(y) { let t = x; x = y; y = t; }
+    return (x * z) * y;
+}
+
 // Compute determinant of 3x3 matrix via Sarrus rule
 fn det_3x3(m) {
     let a = m[0][0] * 1.0;
@@ -83,5 +99,17 @@ fn det_3x3(m) {
     let h = m[2][1] * 1.0;
     let i = m[2][2] * 1.0;
 
+    let upper = d == 0.0 && g == 0.0 && h == 0.0;
+    let lower = b == 0.0 && c == 0.0 && f == 0.0;
+    let max_finite = 1.7976931348623157e308;
+    if (upper || lower)
+        && pivot_magnitude(a) <= max_finite
+        && pivot_magnitude(e) <= max_finite
+        && pivot_magnitude(i) <= max_finite
+        && pivot_magnitude(b) <= max_finite && pivot_magnitude(c) <= max_finite
+        && pivot_magnitude(d) <= max_finite && pivot_magnitude(f) <= max_finite
+        && pivot_magnitude(g) <= max_finite && pivot_magnitude(h) <= max_finite {
+        return triangular_pivot_product(a, e, i);
+    }
     return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
 }
