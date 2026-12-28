@@ -221,22 +221,17 @@ fn median(arr) {
 }
 
 // Compute estimated quantile p in range [0.0, 1.0]
-fn quantile(arr, p) {
-    if arr.is_empty() {
+// A single sorted support can answer an entire quantile vector.
+fn quantile_sorted(sorted, p) {
+    if sorted.is_empty() {
         return 0.0;
     }
     if p <= 0.0 && !math_exact_gt(p,0.0) {
-        let sorted = arr;
-        sorted.sort();
         return sorted[0] * 1.0;
     }
     if p >= 1.0 && !math_exact_gt(1.0,p) {
-        let sorted = arr;
-        sorted.sort();
         return sorted[sorted.len() - 1] * 1.0;
     }
-    let sorted = arr;
-    sorted.sort();
     let idx = p * ((sorted.len() - 1) * 1.0);
     let low = idx.to_int();
     let high = low + 1;
@@ -271,11 +266,30 @@ fn quantile(arr, p) {
     return a * (1.0 - weight) + b * weight;
 }
 
+// Single-query behavior and all interpolation cases are unchanged.
+fn quantile(arr, p) {
+    let sorted = arr;
+    sorted.sort();
+    return quantile_sorted(sorted, p);
+}
+
+// Multiple requested quantiles share the same ordering, preserving request
+// order and duplicates. Empty input follows the scalar zero convention.
+fn quantiles(arr, probabilities) {
+    let sorted = arr;
+    sorted.sort();
+    let result = [];
+    for p in probabilities {
+        result.push(quantile_sorted(sorted, p));
+    }
+    return result;
+}
+
 // Interquartile range (IQR = Q3 - Q1)
 fn iqr(arr) {
-    let q1 = quantile(arr, 0.25);
-    let q3 = quantile(arr, 0.75);
-    return q3 - q1;
+    let sorted = arr;
+    sorted.sort();
+    return quantile_sorted(sorted, 0.75) - quantile_sorted(sorted, 0.25);
 }
 
 // Normalize represented scalar coordinates before computing shape moments.

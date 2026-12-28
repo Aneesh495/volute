@@ -128,3 +128,47 @@ fn sliding_window_expires_late_events_behind_newer_arrivals() {
     assert_eq!(timestamps, [108, 115]);
     assert_eq!(window.events.len(), 2);
 }
+
+#[test]
+fn shared_rhai_quantile_order_matches_scalar_and_preserves_iqr() {
+    use rhai::{Array, Scope, AST};
+    use std::time::Instant;
+    let engine = VoluteEngine::new();
+    let controls = r#"
+        import "lib/stats/descriptive" as d;
+        let samples = [[],[3.0],[1.0,4.0,4.0,7.0],[-1.0e308,1.0e308],
+            [5.0e-324, 1.5e-323],[-5.0e-324,1.0e-323]];
+        let ps=[0.75,0.0,0.25,0.5,1.0,0.25,-1.0,2.0];
+        for a in samples {
+            let batch=d::quantiles(a,ps);
+            for i in 0..ps.len() { if batch[i] != d::quantile(a,ps[i]) { return false; } }
+            if d::iqr(a) != d::quantile(a,0.75)-d::quantile(a,0.25) { return false; }
+        }
+        true
+    "#;
+    assert!(engine.eval::<bool>(controls).unwrap());
+    let prefix=r#"
+        import "lib/stats/descriptive" as d;
+        let a=[];let ps=[];
+        for j in 0..4096 { a.push(((j*3571)%8191)*1.0); }
+        for i in 0..65 { ps.push((i*1.0)/64.0); }
+    "#;
+    let separate=engine.compile_script(&format!("{prefix} let out=[]; for p in ps {{ out.push(d::quantile(a,p)); }} out")).unwrap();
+    let shared=engine.compile_script(&format!("{prefix} d::quantiles(a,ps)")).unwrap();
+    let mut old=Vec::new(); let mut shared_times=Vec::new();
+    for rep in 0..3 {
+        let measure=|ast:&AST| {
+            let start=Instant::now();
+            let result:Array=engine.eval_ast_with_scope(&mut Scope::new(),ast).unwrap();
+            (result.into_iter().map(|x|x.as_float().unwrap().to_bits()).collect::<Vec<_>>(),start.elapsed().as_secs_f64()*1000.0)
+        };
+        let ((a,ta),(b,tb))=if rep%2==0{(measure(&separate),measure(&shared))}else{
+            let right=measure(&shared);let left=measure(&separate);(left,right)
+        };
+        assert_eq!(a,b);
+        old.push(ta);shared_times.push(tb);
+    }
+    old.sort_by(f64::total_cmp);shared_times.sort_by(f64::total_cmp);
+    use std::io::Write;
+    writeln!(std::io::stdout(),"Rhai 4096 values/65 quantiles whole-eval independent {:.3}ms shared {:.3}ms; bit identical",old[1],shared_times[1]).unwrap();
+}
