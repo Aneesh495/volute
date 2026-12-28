@@ -89,7 +89,7 @@ fn fit_linear_regression(xs, ys) {
             }
         }
     }
-    let intercept = descriptive::mean(ys) - slope * descriptive::mean(xs);
+    let intercept = math_fma(-slope, descriptive::mean(xs), descriptive::mean(ys));
     let residual = 0.0;
     for i in 0..xs.len() {
         let difference = (b.values[i]-mean_y) -
@@ -110,7 +110,7 @@ fn predict(model, x) {
     if !model.is_valid {
         return 0.0;
     }
-    return model.slope * (x * 1.0) + model.intercept;
+    return math_fma(model.slope, x * 1.0, model.intercept);
 }
 
 // Compute Pearson correlation coefficient
