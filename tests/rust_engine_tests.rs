@@ -77,6 +77,8 @@ fn host_statistics_preserve_finite_extreme_means_and_sample_deviation() {
     assert!(deviation.is_finite() && (deviation / 1.0e308 - 2.0f64.sqrt()).abs() < 1.0e-15);
     let variance: f64 = engine.eval("calc_variance([1.0e308, -1.0e308])").unwrap();
     assert_eq!(variance, f64::INFINITY);
+    let centered_extreme: f64 = engine.eval("calc_stddev([0.0, 1.7e308, -1.7e308, -1.7e308])").unwrap();
+    assert!(centered_extreme.is_finite() && (centered_extreme / 1.7e308 - (11.0f64/12.0).sqrt()).abs() < 1.0e-15);
     let translated: f64 = engine.eval("calc_variance([1.0e16, 10000000000000002.0, 10000000000000004.0])").unwrap();
     assert_eq!(translated, 4.0);
     let mixed: f64 = engine.eval("calc_mean([2, \"skip\", 4.0])").unwrap();
