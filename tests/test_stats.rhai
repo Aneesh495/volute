@@ -318,3 +318,16 @@ for values in [[1.0e308,-1.0e308,0.0],[-1.0e308,1.0e308,0.0]] {
     test::assert(math_is_finite(acc.mean) && acc.mean == 0.0,"opposite finite Welford average must stay zero");
     test::assert(!math_is_finite(s::get_variance(acc)) && math_exact_gt(s::get_variance(acc),0.0),"unrepresentable variance stays positive infinity");
 }
+
+
+// A represented linear fit with finite intercept and predictions, even
+// though the separate slope-times-abscissa intermediate exceeds binary64.
+let huge_unit = 1.1235582092889474e307;
+let huge_fit = r::fit_linear_regression([10.0*huge_unit,12.0*huge_unit],
+                                        [8.0*huge_unit,12.0*huge_unit]);
+test::assert(huge_fit.is_valid && math_is_finite(huge_fit.intercept),
+    "finite affine intercept despite overflowing product");
+test::assert_near(huge_fit.slope,2.0,1.0e-12,"exact wide slope");
+test::assert_near(huge_fit.intercept/huge_unit,-12.0,1.0e-12,"wide finite intercept");
+test::assert_near(r::predict(huge_fit,10.0*huge_unit)/huge_unit,8.0,1.0e-12,
+    "wide finite fitted prediction");
