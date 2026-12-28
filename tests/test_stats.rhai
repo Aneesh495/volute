@@ -300,3 +300,13 @@ for pair in [[-10.0, 7.61985302416047e-24], [-20.0, 2.75362411860623e-89], [-30.
 test::assert(math_exact_gt(dist::normal_cdf(-38.0, 0.0, 1.0), 0.0), "representable subnormal normal tail");
 test::assert_near(dist::normal_pdf(0.0, 0.0, 1.0e308) / 3.989422804014327e-309, 1.0, 1e-10, "finite extreme-scale density");
 test::assert_near(dist::normal_cdf(1.7e308, -1.7e308, 1.7e308), 0.9772498680518208, 1e-10, "standardization avoids overflowing finite difference");
+
+// IEEE unordered standard deviations must not become a zero density or a point mass.
+let invalid_sigma = ln(-1.0);
+for value in [dist::normal_pdf(0.0,0.0,invalid_sigma),dist::normal_cdf(0.0,0.0,invalid_sigma)] {
+    test::assert(!math_is_finite(value) && !math_exact_gt(value,0.0) && !math_exact_gt(0.0,value),
+        "NaN standard deviation propagates in normal distribution");
+}
+test::assert_near(dist::normal_pdf(0.0,0.0,0.0),0.0,0.0,"zero scale density policy");
+test::assert_near(dist::normal_cdf(-1.0,0.0,0.0),0.0,0.0,"zero scale lower policy");
+test::assert_near(dist::normal_cdf(0.0,0.0,0.0),1.0,0.0,"zero scale inclusive policy");

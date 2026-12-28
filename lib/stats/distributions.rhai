@@ -22,6 +22,10 @@ fn standardized(x, mean_val, stddev_val) {
 // Normal distribution Probability Density Function (PDF)
 fn normal_pdf(x, mean_val, stddev_val) {
     let sigma = stddev_val * 1.0;
+    // NaN is unordered: preserve its propagation, not a point mass.
+    if !math_is_finite(sigma) && !math_exact_gt(sigma, 0.0) && !math_exact_gt(0.0, sigma) {
+        return sigma;
+    }
     if !math_exact_gt(sigma, 0.0) {
         return 0.0;
     }
@@ -75,6 +79,10 @@ fn normal_small_tail(z) {
 // Normal Cumulative Distribution Function (CDF)
 fn normal_cdf(x, mean_val, stddev_val) {
     let sigma = stddev_val * 1.0;
+    // NaN is unordered: preserve its propagation, not a point mass.
+    if !math_is_finite(sigma) && !math_exact_gt(sigma, 0.0) && !math_exact_gt(0.0, sigma) {
+        return sigma;
+    }
     if !math_exact_gt(sigma, 0.0) {
         return if math_exact_gt(mean_val*1.0, x*1.0) { 0.0 } else { 1.0 };
     }
