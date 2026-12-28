@@ -164,3 +164,17 @@ for item in [[1.0,2.0,0.5,2.0],[2.0,3.0,0.5,2.0],[1.0,3.0,0.25,2.0],
 }
 test::assert_eq(m::lerp(2,6,1),6,"integer endpoint");
 test::assert_near(m::lerp(2.0,6.0,0.25),3.0,1e-14,"ordinary linear interpolation");
+
+
+// Direct exact integer-valued oracle: all six permutations have the same
+// represented products and exact sum, even when a small middle term is lost.
+for delta in [-7.0,-2.0,-1.0,1.0,2.0,7.0] {
+    let big=1.0e16;
+    for terms in [[big,delta,-big],[big,-big,delta],[delta,big,-big],
+                  [delta,-big,big],[-big,delta,big],[-big,big,delta]] {
+        test::assert_near(m::vector_dot(terms,[1.0,1.0,1.0]),delta,0.0,"dot compensation preserves signed residual");
+    }
+}
+test::assert_near(m::vector_dot([2.0,-3.0,4.0],[5.0,6.0,7.0]),20.0,0.0,"ordinary represented dot");
+test::assert_near(m::vector_dot([],[]),0.0,0.0,"empty dot");
+test::assert_near(m::vector_dot([1.0],[]),0.0,0.0,"mismatched dot semantics unchanged");
