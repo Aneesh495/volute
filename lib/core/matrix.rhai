@@ -26,13 +26,26 @@ fn eye(n) {
     return mat;
 }
 
+// Inspect both dimensions before an operation, including rows beyond the first.
+fn matrix_shape(mat) {
+    if type_of(mat) != "array" { return #{ valid: false, rows: 0, cols: 0 }; }
+    if mat.is_empty() { return #{ valid: true, rows: 0, cols: 0 }; }
+    if type_of(mat[0]) != "array" { return #{ valid: false, rows: 0, cols: 0 }; }
+    let cols = mat[0].len();
+    for row in mat {
+        if type_of(row) != "array" || row.len() != cols {
+            return #{ valid: false, rows: 0, cols: 0 };
+        }
+    }
+    return #{ valid: true, rows: mat.len(), cols: cols };
+}
+
 // Transpose M x N matrix to N x M matrix
 fn transpose(mat) {
-    if mat.is_empty() {
-        return [];
-    }
-    let rows = mat.len();
-    let cols = mat[0].len();
+    let shape = matrix_shape(mat);
+    if !shape.valid || shape.rows == 0 { return []; }
+    let rows = shape.rows;
+    let cols = shape.cols;
     let res = zeros(cols, rows);
 
     for r in 0..rows {
@@ -45,13 +58,13 @@ fn transpose(mat) {
 
 // Matrix multiplication A (M x K) * B (K x N) -> (M x N)
 fn mat_mul(a, b) {
-    if a.is_empty() || b.is_empty() {
-        return [];
-    }
-    let rows_a = a.len();
-    let cols_a = a[0].len();
-    let rows_b = b.len();
-    let cols_b = b[0].len();
+    let sa = matrix_shape(a);
+    let sb = matrix_shape(b);
+    if !sa.valid || !sb.valid || sa.rows == 0 || sb.rows == 0 { return []; }
+    let rows_a = sa.rows;
+    let cols_a = sa.cols;
+    let rows_b = sb.rows;
+    let cols_b = sb.cols;
 
     if cols_a != rows_b {
         return [];
