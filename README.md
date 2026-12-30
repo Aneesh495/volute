@@ -102,12 +102,13 @@ volute/
 │   ├── data_quality/        # Feature Drift PSI, KS-test, Schema Registry
 │   ├── networking/          # BGP EVPN, NetFlow v9, RADIUS, Diameter
 │   └── ecommerce/           # Session reconstruction, surge pricing, tax engine
-├── tests/                   # Test suites (11 Rhai suites + Rust engine tests)
+├── tests/                   # Rhai suites + Rust engine tests
 └── docs/                    # In-depth technical architecture and API references
     ├── ARCHITECTURE.md      # Engine internals, memory semantics, and CEP design
     ├── RHAI_STDLIB.md       # Standard library API function documentation
     ├── PIPELINES.md         # Domain pipeline specifications and schemas
-    └── BENCHMARKS.md        # Performance methodology and empirical benchmarks
+    ├── BENCHMARKS.md        # Performance methodology and empirical benchmarks
+    └── MATRIX_FACTOR.md     # Finite matrix operations and source kit
 ```
 
 ---
@@ -128,29 +129,13 @@ The compiled binary will be located at `./target/release/volute`.
 
 ### 2. Run Test Suites
 
-Execute all 11 Rhai test suites (verifying all core algorithms and pipelines):
+Run the current Rhai suites (discovered from the test directory):
 
 ```bash
 ./target/release/volute test tests
 ```
 
-Output:
-```
-Running 11 Rhai test suites...
-  test test_advanced.rhai ... ok (29ms)
-  test test_advanced_analytics.rhai ... ok (57ms)
-  test test_core.rhai ... ok (10ms)
-  test test_encoding.rhai ... ok (11ms)
-  test test_evpn_and_jwt.rhai ... ok (21ms)
-  test test_fsm_cep.rhai ... ok (7ms)
-  test test_geo.rhai ... ok (6ms)
-  test test_net.rhai ... ok (9ms)
-  test test_pipelines.rhai ... ok (8ms)
-  test test_risk_and_protocols.rhai ... ok (62ms)
-  test test_stats.rhai ... ok (14ms)
-
-Test result: 11 passed, 0 failed, 11 total
-```
+The test runner prints the discovered suite count and returns a failure status if any suite fails. The finite matrix module's exact fixture and detached-source checks are documented in [MATRIX_FACTOR.md](docs/MATRIX_FACTOR.md).
 
 Run the native Rust unit and integration test suite:
 
@@ -203,6 +188,7 @@ For comprehensive empirical test data, refer to [docs/BENCHMARKS.md](docs/BENCHM
 
 - [Architecture Technical Deep-Dive](docs/ARCHITECTURE.md)
 - [Rhai Standard Library Reference](docs/RHAI_STDLIB.md)
+- [Finite Matrix Factorization & Source Kit](docs/MATRIX_FACTOR.md)
 - [Domain Pipelines Reference](docs/PIPELINES.md)
 - [Benchmark Methodology & Results](docs/BENCHMARKS.md)
 
