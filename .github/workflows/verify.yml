@@ -20,3 +20,27 @@ jobs:
         run: |
           cargo +1.88.0 test --locked
           cargo +1.88.0 run --locked -- test tests
+
+      - name: Verify detached native matrix source and independent CLI cases
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/matrix-cli/bin"
+          cp "$PWD/target/debug/volute" "$RUNNER_TEMP/matrix-cli/bin/volute"
+          binary="$RUNNER_TEMP/matrix-cli/bin/volute"
+          python3 scripts/verify_matrix_cli.py "$binary"
+          python3 scripts/package_matrix_source.py "$RUNNER_TEMP/matrix-a.tar"
+          python3 scripts/package_matrix_source.py "$RUNNER_TEMP/matrix-b.tar"
+          cmp "$RUNNER_TEMP/matrix-a.tar" "$RUNNER_TEMP/matrix-b.tar"
+          mkdir "$RUNNER_TEMP/matrix-detached"
+          tar -xf "$RUNNER_TEMP/matrix-a.tar" -C "$RUNNER_TEMP/matrix-detached"
+          cd "$RUNNER_TEMP/matrix-detached"
+          sha256sum -c MANIFEST.sha256
+          "$binary" test tests
+          python3 scripts/verify_matrix_cli.py "$binary"
+          python3 scripts/package_matrix_source.py "$RUNNER_TEMP/matrix-c.tar"
+          cmp "$RUNNER_TEMP/matrix-a.tar" "$RUNNER_TEMP/matrix-c.tar"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: matrix-native-source
+          path: ${{ runner.temp }}/matrix-a.tar
+          if-no-files-found: error
