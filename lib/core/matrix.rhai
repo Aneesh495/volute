@@ -192,3 +192,59 @@ fn lu_factor(a) {
     }
     return #{ status: "ok", size: n, scales: scales, perm: perm, lu: lu, swaps: swaps };
 }
+
+// Solve A*X=B for a rectangular collection of right-hand sides. Factor A
+// once, scale and permute B in the same row convention, then use triangular
+// forward/back substitution. A non-ok result exposes no partial solution.
+fn lu_solve(a, b) {
+    let sa = matrix_shape(a);
+    let sb = matrix_shape(b);
+    if !sa.valid || !sb.valid || sa.rows != sb.rows || sb.cols == 0 || sb.cols > 64 {
+        return #{ status: "invalid", reason: "right-hand side shape does not match matrix" };
+    }
+    let f = lu_factor(a);
+    if f.status != "ok" { return f; }
+    let n = f.size;
+    let nrhs = sb.cols;
+    let y = zeros(n, nrhs);
+    let x = zeros(n, nrhs);
+    for i in 0..n {
+        let original = f.perm[i];
+        for col in 0..nrhs {
+            if !matrix_numeric(b[original][col]) {
+                return #{ status: "invalid", reason: "nonnumeric right-hand side" };
+            }
+            let raw = b[original][col] * 1.0;
+            if !math_is_finite(raw) {
+                return #{ status: "invalid", reason: "nonfinite right-hand side" };
+            }
+            let value = raw / f.scales[original];
+            if !math_is_finite(value) ||
+                (math_exact_gt(raw.abs(), 0.0) && !math_exact_gt(value.abs(), 0.0)) {
+                return #{ status: "range", reason: "right-hand side scaling outside represented range" };
+            }
+            for j in 0..i {
+                value = math_fma(-f.lu[i][j], y[j][col], value);
+                if !math_is_finite(value) { return #{ status: "range", reason: "nonfinite forward substitution" }; }
+            }
+            y[i][col] = value;
+        }
+    }
+    for offset in 0..n {
+        let i = n - 1 - offset;
+        for col in 0..nrhs {
+            let value = y[i][col];
+            for j in (i+1)..n {
+                value = math_fma(-f.lu[i][j], x[j][col], value);
+                if !math_is_finite(value) { return #{ status: "range", reason: "nonfinite backward substitution" }; }
+            }
+            let answer = value / f.lu[i][i];
+            if !math_is_finite(answer) ||
+                (math_exact_gt(value.abs(), 0.0) && !math_exact_gt(answer.abs(), 0.0)) {
+                return #{ status: "range", reason: "solution outside represented range" };
+            }
+            x[i][col] = answer;
+        }
+    }
+    return #{ status: "ok", solution: x, factor: f };
+}
