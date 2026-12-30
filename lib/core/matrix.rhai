@@ -123,3 +123,72 @@ fn det_3x3(m) {
     }
     return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
 }
+
+// Scaled partial-pivot factorization of a finite, nonempty square matrix.
+// For an ok result: L*U = P*diag(1/scales)*A, where perm[i] is the original
+// row at factor row i. The diagonal of L is implicit. No numerical rank
+// tolerance is applied: singular means an exactly zero represented pivot.
+fn matrix_numeric(value) {
+    let kind = type_of(value);
+    return kind == "i64" || kind == "i32" || kind == "f64" || kind == "f32";
+}
+
+fn lu_factor(a) {
+    let shape = matrix_shape(a);
+    if !shape.valid || shape.rows != shape.cols || shape.rows == 0 || shape.rows > 64 {
+        return #{ status: "invalid", reason: "expected a nonempty square matrix of order at most 64" };
+    }
+    let n = shape.rows;
+    let lu = zeros(n, n);
+    let scales = [];
+    let perm = [];
+    for i in 0..n {
+        let scale = 0.0;
+        for j in 0..n {
+            if !matrix_numeric(a[i][j]) { return #{ status: "invalid", reason: "nonnumeric coefficient" }; }
+            let x = a[i][j] * 1.0;
+            if !math_is_finite(x) { return #{ status: "invalid", reason: "nonfinite coefficient" }; }
+            if math_exact_gt(x.abs(), scale) { scale = x.abs(); }
+        }
+        if !math_exact_gt(scale, 0.0) { return #{ status: "singular", reason: "zero row" }; }
+        scales.push(scale);
+        perm.push(i);
+        for j in 0..n {
+            let x = a[i][j] * 1.0;
+            let y = x / scale;
+            if math_exact_gt(x.abs(), 0.0) && !math_exact_gt(y.abs(), 0.0) {
+                return #{ status: "range", reason: "row normalization loses nonzero coefficient" };
+            }
+            lu[i][j] = y;
+        }
+    }
+    let swaps = 0;
+    for k in 0..n {
+        let pivot = k;
+        for i in (k+1)..n {
+            if math_exact_gt(lu[i][k].abs(), lu[pivot][k].abs()) { pivot = i; }
+        }
+        if !math_exact_gt(lu[pivot][k].abs(), 0.0) {
+            return #{ status: "singular", reason: "zero represented pivot" };
+        }
+        if pivot != k {
+            let row = lu[k]; lu[k] = lu[pivot]; lu[pivot] = row;
+            let id = perm[k]; perm[k] = perm[pivot]; perm[pivot] = id;
+            swaps += 1;
+        }
+        for i in (k+1)..n {
+            let multiplier = lu[i][k] / lu[k][k];
+            if !math_is_finite(multiplier) ||
+                (math_exact_gt(lu[i][k].abs(), 0.0) && !math_exact_gt(multiplier.abs(), 0.0)) {
+                return #{ status: "range", reason: "elimination multiplier outside represented range" };
+            }
+            lu[i][k] = multiplier;
+            for j in (k+1)..n {
+                let value = math_fma(-multiplier, lu[k][j], lu[i][j]);
+                if !math_is_finite(value) { return #{ status: "range", reason: "nonfinite elimination" }; }
+                lu[i][j] = value;
+            }
+        }
+    }
+    return #{ status: "ok", size: n, scales: scales, perm: perm, lu: lu, swaps: swaps };
+}
