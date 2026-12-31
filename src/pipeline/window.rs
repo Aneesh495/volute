@@ -1,6 +1,10 @@
 use crate::event::Event;
 use std::collections::VecDeque;
 
+// Event timestamps are i64 nanoseconds; after conversion to milliseconds,
+// i64::MIN cannot represent a real timestamp. Zero can.
+const UNINITIALIZED_TIME_MS: i64 = i64::MIN;
+
 #[derive(Debug, Clone)]
 pub enum WindowType {
     Tumbling { size_ms: i64 },
@@ -19,7 +23,7 @@ impl WindowBuffer {
         Self {
             window_type,
             events: VecDeque::new(),
-            last_slide_time_ms: 0,
+            last_slide_time_ms: UNINITIALIZED_TIME_MS,
         }
     }
 
@@ -37,7 +41,7 @@ impl WindowBuffer {
             WindowType::Tumbling { size_ms } => {
                 let ts_ms = event.timestamp_ns / 1_000_000;
                 self.events.push_back(event);
-                if self.last_slide_time_ms == 0 {
+                if self.last_slide_time_ms == UNINITIALIZED_TIME_MS {
                     self.last_slide_time_ms = ts_ms;
                 }
                 if ts_ms - self.last_slide_time_ms >= size_ms {
@@ -51,7 +55,7 @@ impl WindowBuffer {
             WindowType::Sliding { size_ms, slide_ms } => {
                 let ts_ms = event.timestamp_ns / 1_000_000;
                 self.events.push_back(event);
-                if self.last_slide_time_ms == 0 {
+                if self.last_slide_time_ms == UNINITIALIZED_TIME_MS {
                     self.last_slide_time_ms = ts_ms;
                 }
                 if ts_ms - self.last_slide_time_ms >= slide_ms {
