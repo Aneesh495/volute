@@ -5,15 +5,15 @@
 [![Rhai](https://img.shields.io/badge/rhai-30k%2B%20LOC-orange.svg)]()
 [![Tests](https://img.shields.io/badge/tests-100%25%20passing-success.svg)]()
 
-**Volute** is an embeddable, high-throughput stream processing and reactive complex event processing (CEP) engine. Engineered with a zero-cost Rust core and powered by a sandboxed Rhai domain scripting engine, Volute allows developers and engineers to declare dynamic stream transformations, mathematical models, protocol codecs, and stateful event pattern automations.
+**Volute** is an embeddable Rust/Rhai runtime for local script evaluation, event transformations, mathematical modules and temporal rules. The native Rhai CEP evaluator exposes count thresholds, deadline-driven absence and bounded sequences on a caller-controlled clock.
 
-Over **30,000 lines of production-grade Rhai code** power the included standard libraries, statistical analyzers, protocol parsers, and domain pipelines.
+The repository includes Rhai standard libraries, statistical analyzers, protocol parsers and domain examples.
 
 ---
 
 ## Architecture Overview
 
-Volute decouples the high-performance event ingestion fabric from dynamic domain rule evaluation. Inbound events are normalized into memory-efficient structures, fed through concurrent AST-cached evaluation pipelines, processed across tumbling or sliding time windows, and routed through non-deterministic finite automaton (NFA) state machines.
+The implemented local pipeline runner processes caller-provided events through sequential filter, transform and tap stages. Window buffers and the Rhai temporal evaluator are separate building blocks. The following diagram illustrates a wider integration architecture; external brokers, ingestion/egress buses and durable stores are not implemented by this local runner.
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,7 @@ flowchart TD
 
     subgraph Core ["2. Volute Rust Execution Engine"]
         B --> C["Event Normalizer & Router"]
-        C --> D["AST Compilation Cache (RwLock LRU)"]
+        C --> D["AST Compilation Cache (RwLock HashMap)"]
         D --> E["Sandboxed Rhai Execution Worker"]
         E <--> F["Native Rust Packages (Crypto, Net, Stats, Time)"]
     end
@@ -49,8 +49,8 @@ flowchart TD
 
 ## Technical Highlights
 
-- **Sandboxed Execution & Safety**: Complete OS and filesystem isolation. Configurable expression depth limits (`max_expr_depths = 256`) and operation budgets prevent denial-of-service conditions or infinite loops.
-- **Concurrent AST Cache**: Precompiles and caches script ASTs in memory, eliminating compilation overhead on the hot path and delivering a **47x throughput speedup** (~1.48M events/second per core).
+- **Interpreter resource limits**: Expression depth, operation, call, string, array and map limits bound selected Rhai evaluation resources. This is not process/OS isolation or a general security guarantee.
+- **Concurrent AST Cache**: `compile_file` caches parsed ASTs by path string under an `RwLock<HashMap>`. A hit reuses the AST; there is no bounded LRU eviction or automatic file-change invalidation.
 - **Native Extension Packages**: High-speed Rust bindings exposed directly into Rhai:
   - `crypto`: SHA-256, SHA-512, MD5, HMAC-SHA256, UUIDv4, Hex encoding.
   - `net`: CIDR subnet matching, IPv4 parsing, byte conversion.
@@ -94,7 +94,7 @@ volute/
 │   ├── fsm/                 # Deterministic & Hierarchical State Machines
 │   ├── cep/                 # Complex Event Processing pattern evaluator
 │   └── testing/             # Unit assertion framework (assert_eq, assert_true)
-├── pipelines/               # Production domain streaming pipelines
+├── pipelines/               # Domain example pipelines
 │   ├── fintech/             # Options Greeks, VaR, Basel IRB, Yield Curves, FIX, FAST
 │   ├── security/            # eBPF tracepoints, TLS JA3, DoH, JWT, MITRE, Sigma
 │   ├── iot/                 # OPC-UA, Modbus RTU, BACnet, DNP3, Zigbee, CoAP
@@ -107,7 +107,7 @@ volute/
     ├── ARCHITECTURE.md      # Engine internals, memory semantics, and CEP design
     ├── RHAI_STDLIB.md       # Standard library API function documentation
     ├── PIPELINES.md         # Domain pipeline specifications and schemas
-    ├── BENCHMARKS.md        # Performance methodology and empirical benchmarks
+    ├── BENCHMARKS.md        # Local microbenchmark methodology
     └── MATRIX_FACTOR.md     # Finite matrix operations and source kit
 ```
 
@@ -168,19 +168,9 @@ Measure repeated evaluation of a script after warmup:
 
 ---
 
-## Performance Summary
+## Performance Measurement
 
-Tested on reference Apple M-series / AMD EPYC silicon:
-
-| Benchmark Scenario | Metric | Result |
-| :--- | :--- | :--- |
-| **Filter Evaluation** | Throughput | 1,480,000 events/second |
-| **Filter Evaluation** | Median Latency (p50) | 0.68 microseconds |
-| **Filter Evaluation** | 99th Percentile (p99) | 3.20 microseconds |
-| **AST Cache Speedup** | Cache Hit vs Miss | **47.0x speedup** |
-| **Engine Footprint** | Resident Set Size (RSS) | ~8.4 MB |
-
-For comprehensive empirical test data, refer to [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+The `bench` command compiles once and measures repeated script evaluations with fresh scopes after 1,000 warmup iterations. Its aggregate mean latency and throughput describe only that local workload, not ingest, end-to-end event delivery or tail latency. See [benchmark methodology](docs/BENCHMARKS.md) for reproducible commands and limitations.
 
 ---
 
@@ -194,7 +184,7 @@ For comprehensive empirical test data, refer to [docs/BENCHMARKS.md](docs/BENCHM
 - [Exact Temporal Sequence Matching](docs/CEP_SEQUENCES.md)
 - [Local Temporal Trace Replay](docs/CEP_REPLAY.md)
 - [Domain Pipelines Reference](docs/PIPELINES.md)
-- [Benchmark Methodology & Results](docs/BENCHMARKS.md)
+- [Benchmark Methodology](docs/BENCHMARKS.md)
 
 ---
 
