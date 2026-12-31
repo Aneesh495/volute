@@ -172,3 +172,24 @@ fn shared_rhai_quantile_order_matches_scalar_and_preserves_iqr() {
     use std::io::Write;
     writeln!(std::io::stdout(),"Rhai 4096 values/65 quantiles whole-eval independent {:.3}ms shared {:.3}ms; bit identical",old[1],shared_times[1]).unwrap();
 }
+
+#[test]
+fn timestamp_zero_is_a_real_window_origin() {
+    use volute::{WindowBuffer, WindowType};
+    for kind in [
+        WindowType::Tumbling { size_ms: 10 },
+        WindowType::Sliding { size_ms: 10, slide_ms: 10 },
+    ] {
+        let mut window = WindowBuffer::new(kind);
+        for ms in [0, 4, 9] {
+            let mut event = Event::new("sample");
+            event.timestamp_ns = ms * 1_000_000;
+            assert!(window.push(event).is_none(), "early emission at {ms}");
+        }
+        let mut event = Event::new("sample");
+        event.timestamp_ns = 10_000_000;
+        let emitted = window.push(event).expect("window anchored at epoch zero");
+        let timestamps: Vec<_> = emitted.iter().map(|e| e.timestamp_ns / 1_000_000).collect();
+        assert_eq!(timestamps, [0, 4, 9, 10]);
+    }
+}
