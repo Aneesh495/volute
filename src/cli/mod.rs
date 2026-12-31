@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 use crate::engine::VoluteEngine;
 use crate::pipeline::{PipelineManifest, PipelineRunner};
+mod cep_replay;
 
 #[derive(Parser)]
 #[command(name = "volute")]
@@ -28,6 +29,11 @@ pub enum Commands {
     Run {
         /// Path to YAML or JSON manifest
         manifest: PathBuf,
+    },
+    /// Replay a bounded JSON event trace through native temporal rules
+    CepReplay {
+        /// JSON rules and monotone event/tick trace
+        file: PathBuf,
     },
     /// Run Rhai test suites
     Test {
@@ -80,6 +86,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let runner = PipelineRunner::from_manifest(&manifest_data, base_dir)
                 .map_err(|e| format!("Pipeline error: {}", e))?;
             println!("Started pipeline '{}' with {} stages", runner.name, runner.stages.len());
+        }
+        Commands::CepReplay { file } => {
+            cep_replay::run(&engine, &file)?;
         }
         Commands::Test { path } => {
             run_tests(&engine, &path)?;
