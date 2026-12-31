@@ -14,6 +14,13 @@ fn pattern_followed_by(event_a_type, event_b_type, max_window_ms) {
     };
 }
 
+// Construct a sequence with an explicit bound on unmatched openings.
+fn pattern_followed_by(event_a_type, event_b_type, max_window_ms, max_pending) {
+    let pattern = pattern_followed_by(event_a_type, event_b_type, max_window_ms);
+    pattern.max_pending = max_pending;
+    return pattern;
+}
+
 // Construct count threshold pattern (N occurrences of event_type within window_ms)
 fn pattern_count_threshold(event_type, threshold, window_ms) {
     return #{

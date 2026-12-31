@@ -83,3 +83,47 @@ with tempfile.TemporaryDirectory() as tmp:
     ]:
         invoke(invalid, path, success=False)
 print(f"Verified {cases} independent replay traces, {outcomes} clock outcomes and four rejected documents.")
+
+# Independent sequence reference: search each opening's following prefix.
+def sequence_expected(steps, window):
+    rows = []
+    for i, current in enumerate(steps):
+        projected = []
+        if current.get("topic") == "ack":
+            for j, opening in enumerate(steps[:i]):
+                age = current["timestamp_ns"] - opening["timestamp_ns"]
+                if opening.get("topic") == "order" and age <= window and not any(
+                    later.get("topic") == "ack" for later in steps[j+1:i]
+                ):
+                    projected.append((opening["id"], current["id"], age))
+        rows.append(projected)
+    return rows
+
+sequence_cases = sequence_outcomes = 0
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / "sequence.json"
+    for topics in itertools.product(("order", "ack", "other"), repeat=3):
+        for window_ms in (0, 1, 2):
+            steps = [{"kind": "event", "topic": topic, "id": str(i),
+                      "timestamp_ns": times}
+                     for i, (topic, times) in enumerate(zip(topics, (999999, 1000000, 3000000)))]
+            steps += [{"kind": "tick", "timestamp_ns": 6000001}]
+            doc = {"rules": [{"kind": "followed_by", "first": "order", "second": "ack",
+                              "window_ms": window_ms}], "steps": steps}
+            output = invoke(doc, path)
+            assert output == invoke(doc, path)
+            receipt = json.loads(output)
+            actual = [[(a["first_event"]["id"], a["second_event"]["id"], a["elapsed_ns"])
+                       for a in row["alerts"]] for row in receipt["steps"]]
+            assert actual == sequence_expected(steps, window_ms * 1_000_000)
+            assert all(a["pattern"] == "followed_by" and a["rule_id"] == 0
+                       and a["elapsed_ms"] == a["elapsed_ns"] // 1_000_000
+                       for row in receipt["steps"] for a in row["alerts"])
+            assert receipt["pending_sequences"] == [{"rule_id": 0, "pending": 0}]
+            sequence_cases += 1
+            sequence_outcomes += len(steps)
+    assert (sequence_cases, sequence_outcomes) == (81, 324)
+    for bad in (0, 4097):
+        invoke({"rules": [{"kind": "followed_by", "first": "a", "second": "b",
+                           "window_ms": 1, "max_pending": bad}], "steps": []}, path, success=False)
+print(f"Verified {sequence_cases} independent sequence traces, {sequence_outcomes} clock outcomes and two rejected bounds.")

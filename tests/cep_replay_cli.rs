@@ -77,3 +77,30 @@ fn replay_treats_labels_as_data_and_runs_outside_checkout() {
     assert!(actual.status.success(), "{}", String::from_utf8_lossy(&actual.stderr));
     assert_eq!(actual.stdout, expected.stdout);
 }
+
+#[test]
+fn sequence_replay_uses_exact_duration_and_rejects_capacity_overflow() {
+    let mut input = json!({
+        "rules": [{"kind":"followed_by","first":"a","second":"b","window_ms":2,"max_pending":1}],
+        "steps": [
+            {"kind":"event","id":"first","topic":"a","timestamp_ns":999999},
+            {"kind":"event","id":"second","topic":"b","timestamp_ns":1000000},
+            {"kind":"event","id":"third","topic":"a","timestamp_ns":1000000},
+            {"kind":"tick","timestamp_ns":3000001},
+            {"kind":"event","id":"late","topic":"b","timestamp_ns":3000001},
+            {"kind":"event","id":"pending","topic":"a","timestamp_ns":3000001}
+        ]
+    });
+    let result = invoke(&input);
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let receipt: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(receipt["steps"][1]["alerts"][0]["elapsed_ns"], 1);
+    assert_eq!(receipt["steps"][1]["alerts"][0]["elapsed_ms"], 0);
+    assert_eq!(receipt["steps"][1]["alerts"][0]["rule_id"], 0);
+    assert_eq!(receipt["steps"][4]["alerts"], json!([]));
+    assert_eq!(receipt["pending_sequences"], json!([{"rule_id":0,"pending":1}]));
+    input["steps"].as_array_mut().unwrap().push(json!({"kind":"event","id":"overflow","topic":"a","timestamp_ns":3000001}));
+    let result = invoke(&input);
+    assert!(!result.status.success());
+    assert!(result.stdout.is_empty());
+}

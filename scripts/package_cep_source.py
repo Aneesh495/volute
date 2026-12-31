@@ -11,6 +11,7 @@ files = [
     "docs/CEP_ABSENCE.md",
     "docs/CEP_REPLAY.md",
     "docs/CEP_THRESHOLDS.md",
+    "docs/CEP_SEQUENCES.md",
     "examples/cep_replay.json",
     "lib/cep/evaluator.rhai",
     "lib/cep/pattern.rhai",
@@ -22,7 +23,9 @@ files = [
     "tests/test_cep_absence.rhai",
     "tests/test_cep_absence_b.rhai",
     "tests/test_cep_absence_c.rhai",
-    "tests/test_cep_thresholds.rhai"
+    "tests/test_cep_thresholds.rhai",
+    "tests/test_cep_sequences.rhai",
+    "tests/test_cep_sequence_oracle.rhai"
 ]
 data = {name: (root / name).read_bytes() for name in files}
 data["MANIFEST.sha256"] = "".join(f"{hashlib.sha256(value).hexdigest()}  {name}\n"

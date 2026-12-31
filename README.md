@@ -191,6 +191,7 @@ For comprehensive empirical test data, refer to [docs/BENCHMARKS.md](docs/BENCHM
 - [Finite Matrix Factorization & Source Kit](docs/MATRIX_FACTOR.md)
 - [Sliding Count Thresholds](docs/CEP_THRESHOLDS.md)
 - [Deadline-Driven Absence Rules](docs/CEP_ABSENCE.md)
+- [Exact Temporal Sequence Matching](docs/CEP_SEQUENCES.md)
 - [Local Temporal Trace Replay](docs/CEP_REPLAY.md)
 - [Domain Pipelines Reference](docs/PIPELINES.md)
 - [Benchmark Methodology & Results](docs/BENCHMARKS.md)

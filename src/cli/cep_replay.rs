@@ -23,6 +23,13 @@ enum Rule {
         #[serde(skip_serializing_if = "Option::is_none")]
         max_pending: Option<i64>,
     },
+    FollowedBy {
+        first: String,
+        second: String,
+        window_ms: i64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        max_pending: Option<i64>,
+    },
     CountThreshold { target: String, threshold: i64, window_ms: i64 },
 }
 
@@ -51,6 +58,7 @@ pub(super) fn run(engine: &VoluteEngine, path: &Path) -> Result<(), Box<dyn std:
     }
     let valid_rules = input.rules.iter().all(|rule| match rule {
         Rule::Absence { initial, expected, .. } => valid_label(initial) && valid_label(expected),
+        Rule::FollowedBy { first, second, .. } => valid_label(first) && valid_label(second),
         Rule::CountThreshold { target, .. } => valid_label(target),
     });
     let valid_steps = input.steps.iter().all(|step| match step {
