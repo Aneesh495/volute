@@ -66,3 +66,24 @@ try {
     rejected = true;
 }
 test::assert(rejected, "nonmonotone clock rejected");
+
+let replay = cep::new_cep_engine();
+replay = cep::register_pattern(replay, patterns::pattern_count_threshold("item", 2, 0));
+let emitted = 0;
+for i in 0..20 {
+    let out = cep::process_event(replay, #{ id: i.to_string(), topic: "item", timestamp_ns: 0 });
+    replay = out[0];
+    emitted += out[1].len();
+    test::assert(replay.patterns[0].timestamps.len() <= 2, "history bounded by threshold");
+}
+test::assert_eq(emitted, 1, "one alert during a continuous above-threshold burst");
+
+for invalid in [0, 4097] {
+    let invalid_failed = false;
+    try {
+        cep::register_pattern(cep::new_cep_engine(), patterns::pattern_count_threshold("item", invalid, 2));
+    } catch (e) {
+        invalid_failed = true;
+    }
+    test::assert(invalid_failed, "invalid count rule rejected");
+}
