@@ -1,8 +1,10 @@
 # Volute Architecture: Technical Deep-Dive
 
-Volute is a high-throughput, embeddable stream processing and reactive complex event processing (CEP) engine. At its core, Volute couples a high-performance Rust execution substrate with a dynamic, sandboxed Rhai rule scripting layer.
+Volute embeds Rhai script evaluation in Rust, with a local sequential event pipeline and separate temporal evaluation modules.
 
-This document describes the internal subsystems of Volute: the sandboxed execution environment, the AST compilation cache, the zero-copy value mapping bridge, the windowing mechanics, and the complex event processing pattern engine.
+This document describes the internal subsystems of Volute: the interpreter resource limits, the AST compilation cache, the value mapping bridge, the windowing mechanics, and the complex event processing pattern engine.
+
+The following is a conceptual wider integration diagram, not an assertion that the external adapters, event bus or durable egress exist in the local runner.
 
 ```
                            +----------------------------------+
@@ -37,22 +39,22 @@ This document describes the internal subsystems of Volute: the sandboxed executi
 
 ## 1. Sandboxed Engine Subsystem
 
-Volute executes domain business logic, cryptographic verification, and state transitions inside an isolated Rhai runtime environment. The engine is configured with strict compute boundaries to guarantee safety and determinism:
+Volute executes domain business logic, cryptographic verification, and state transitions inside an isolated Rhai runtime environment. The engine is configured with explicit interpreter resource limits:
 
 1. **Recursion and Expression Depth**:
-   Rhai expression depth limits are explicitly tuned to support deep algebraic models and abstract syntax trees without stack exhaustion:
+   Rhai expression depth limits bound nested expression parsing:
    ```rust
    engine.set_max_expr_depths(256, 256);
    ```
 
 2. **Operation Budgets**:
-   To prevent denial-of-service conditions or infinite loops in user-defined scripts, execution budgets can be enforced per event evaluation:
+   The engine limits interpreted operations for an evaluation:
    ```rust
-   engine.set_max_operations(100_000);
+   engine.set_max_operations(500_000);
    ```
 
 3. **Filesystem and OS Isolation**:
-   The engine does not expose arbitrary OS syscalls, environment variable inspection, or direct network socket creation to scripts. All network, crypto, and statistical primitives are exposed exclusively through deterministic native Rust packages.
+   The configured engine exposes native packages and a file-based module resolver. Interpreter limits are not an OS-level isolation guarantee. Treat scripts and modules as trusted local inputs unless separately isolated.
 
 ---
 
@@ -69,7 +71,7 @@ Volute utilizes a concurrent `RwLock<HashMap<String, AST>>` cache inside `Volute
 ```
 
 - **Cache Hit**: Lock is acquired in read mode (`read()`), bypassing parser passes completely.
-- **Cache Miss**: Lock upgrades to write mode (`write()`), the AST is generated and placed into the cache, and subsequent worker threads execute the cached representation.
+- **Cache Miss**: The read lock is released before compilation; the resulting AST is inserted under a write lock. Competing misses can duplicate work. The path-string cache has no LRU bound or automatic file-change invalidation.
 
 ---
 
@@ -107,7 +109,7 @@ By referencing array indices rather than direct references, mutations occur thro
 
 ## 4. Pipeline Topology and Windowing Mechanics
 
-Volute pipelines are composed of discrete stages executed sequentially or in parallel branches:
+The local `PipelineRunner::process` executes filter, transform and tap stages sequentially and may stop early. Window buffers and temporal modules are separate building blocks:
 
 ```
 [Inbound Event] -> [Stage: Filter] -> [Stage: Transform] -> [Stage: Window] -> [Output]
@@ -116,7 +118,7 @@ Volute pipelines are composed of discrete stages executed sequentially or in par
 ### Window Implementations (`src/pipeline/window.rs`)
 
 1. **Tumbling Windows**:
-   Non-overlapping, fixed-duration time intervals. When the current event timestamp exceeds the window boundary, all accumulated events are flushed and a fresh window is opened.
+   The current buffer uses a caller-event-established millisecond origin. It appends the boundary-triggering event before flushing and resets the origin to that event's time; this is not aligned wall-clock tumbling-bucket assignment.
 
 2. **Sliding Windows**:
    Overlapping time intervals defined by window length and slide duration. Old events are evicted once they fall behind `current_timestamp - window_size`.
@@ -134,4 +136,4 @@ The CEP engine (`lib/cep/evaluator.rhai`) evaluates temporal sequences across st
 - `NOT`: Absence of an expected confirmation event within duration T.
 - `COUNT_THRESHOLD`: At least N matching events within time window W.
 
-State transitions are modeled as a Non-Deterministic Finite Automaton (NFA) tracking active match candidates with expiry timeouts. When all predicate transitions are satisfied, a composite alert event is emitted.
+The implemented rules use explicit per-rule state and ordered opening candidates. See [sequence semantics](CEP_SEQUENCES.md), [absence semantics](CEP_ABSENCE.md), [count thresholds](CEP_THRESHOLDS.md), and [local replay](CEP_REPLAY.md). These rules do not establish arbitrary multi-event NFA composition, distributed delivery or persistent state.
