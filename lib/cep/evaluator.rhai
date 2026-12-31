@@ -37,6 +37,16 @@ fn register_pattern(engine, pattern) {
         pattern.window_ns = pattern.window_ms * 1000000;
         pattern.pending = [];
     }
+    if pattern.kind == "followed_by" {
+        if type_of(pattern.window_ms) != "i64" || pattern.window_ms < 0 || pattern.window_ms > 9223372036854 {
+            throw "sequence window is outside the nonnegative nanosecond range";
+        }
+        if !pattern.contains("max_pending") { pattern.max_pending = 1024; }
+        if type_of(pattern.max_pending) != "i64" || pattern.max_pending < 1 || pattern.max_pending > 4096 {
+            throw "sequence pending limit must be an integer in 1..4096";
+        }
+        pattern.window_ns = pattern.window_ms * 1000000;
+    }
     pattern.rule_id = engine.patterns.len();
     engine.patterns.push(pattern);
     return engine;
@@ -50,6 +60,13 @@ fn advance_to(engine, timestamp_ns) {
         throw "CEP requires nonnegative, nondecreasing event timestamps";
     }
     engine.last_timestamp_ns = timestamp_ns;
+    let active = [];
+    for cand in engine.partial_matches {
+        if timestamp_ns - cand.first_event.timestamp_ns <= cand.window_ns {
+            active.push(cand);
+        }
+    }
+    engine.partial_matches = active;
     let alerts = [];
     for i in 0..engine.patterns.len() {
         let pat = engine.patterns[i];
@@ -82,7 +99,6 @@ fn advance_to(engine, timestamp_ns) {
 fn process_event(engine, event) {
     let advanced = advance_to(engine, event.timestamp_ns);
     engine = advanced[0];
-    let now_ms = event.timestamp_ns / 1000000;
     let new_alerts = advanced[1];
 
     for i in 0..engine.patterns.len() {
@@ -98,21 +114,26 @@ fn process_event(engine, event) {
         engine.patterns[i] = pat;
     }
 
-    // 1. Check existing partial matches
+    // The clock has already expired old candidates. Preserve the original
+    // global opening order, and count only the unmatched survivors.
     let active_matches = [];
+    let pending_counts = [];
+    for pat in engine.patterns { pending_counts.push(0); }
     for cand in engine.partial_matches {
-        if now_ms - cand.start_time_ms > cand.window_ms {
-            continue; // expired
-        }
-        if cand.kind == "followed_by" && event.topic == cand.second {
+        if event.topic == cand.second {
+            let elapsed = event.timestamp_ns - cand.first_event.timestamp_ns;
             new_alerts.push(#{
                 pattern: "followed_by",
+                rule_id: cand.rule_id,
                 first_event: cand.first_event,
                 second_event: event,
-                elapsed_ms: now_ms - cand.start_time_ms
+                elapsed_ms: elapsed / 1000000,
+                elapsed_ns: elapsed,
+                timestamp_ns: event.timestamp_ns
             });
         } else {
             active_matches.push(cand);
+            pending_counts[cand.rule_id] += 1;
         }
     }
     engine.partial_matches = active_matches;
@@ -149,12 +170,17 @@ fn process_event(engine, event) {
     // 2. Initiate new potential matches
     for pat in engine.patterns {
         if pat.kind == "followed_by" && event.topic == pat.first {
+            if pending_counts[pat.rule_id] >= pat.max_pending {
+                throw "sequence pending limit exceeded for rule " + pat.rule_id.to_string();
+            }
             engine.partial_matches.push(#{
                 kind: "followed_by",
                 first: pat.first,
                 second: pat.second,
                 window_ms: pat.window_ms,
-                start_time_ms: now_ms,
+                window_ns: pat.window_ns,
+                rule_id: pat.rule_id,
+                start_time_ms: event.timestamp_ns / 1000000,
                 first_event: event
             });
         }
