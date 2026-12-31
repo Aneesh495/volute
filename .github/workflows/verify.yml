@@ -44,3 +44,25 @@ jobs:
           name: matrix-native-source
           path: ${{ runner.temp }}/matrix-a.tar
           if-no-files-found: error
+
+      - name: Verify detached temporal source and replay receipts
+        run: |
+          set -eu
+          binary="$RUNNER_TEMP/matrix-cli/bin/volute"
+          python3 scripts/verify_cep_replay_cli.py "$binary"
+          python3 scripts/package_cep_source.py "$RUNNER_TEMP/cep-a.tar"
+          python3 scripts/package_cep_source.py "$RUNNER_TEMP/cep-b.tar"
+          cmp "$RUNNER_TEMP/cep-a.tar" "$RUNNER_TEMP/cep-b.tar"
+          mkdir "$RUNNER_TEMP/cep-detached"
+          tar -xf "$RUNNER_TEMP/cep-a.tar" -C "$RUNNER_TEMP/cep-detached"
+          cd "$RUNNER_TEMP/cep-detached"
+          sha256sum -c MANIFEST.sha256
+          "$binary" test tests
+          python3 scripts/verify_cep_replay_cli.py "$binary"
+          python3 scripts/package_cep_source.py "$RUNNER_TEMP/cep-c.tar"
+          cmp "$RUNNER_TEMP/cep-a.tar" "$RUNNER_TEMP/cep-c.tar"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: temporal-native-source
+          path: ${{ runner.temp }}/cep-a.tar
+          if-no-files-found: error
