@@ -1,0 +1,49 @@
+{
+  "rules": [
+    {
+      "kind": "absence",
+      "initial": "order",
+      "expected": "ack",
+      "window_ms": 2,
+      "max_pending": 8
+    },
+    {
+      "kind": "count_threshold",
+      "target": "order",
+      "threshold": 2,
+      "window_ms": 2
+    }
+  ],
+  "steps": [
+    {
+      "kind": "event",
+      "id": "a",
+      "topic": "order",
+      "timestamp_ns": 0
+    },
+    {
+      "kind": "event",
+      "id": "b",
+      "topic": "order",
+      "timestamp_ns": 1000000
+    },
+    {
+      "kind": "tick",
+      "timestamp_ns": 2000000
+    },
+    {
+      "kind": "tick",
+      "timestamp_ns": 2000001
+    },
+    {
+      "kind": "event",
+      "id": "c",
+      "topic": "ack",
+      "timestamp_ns": 3000000
+    },
+    {
+      "kind": "tick",
+      "timestamp_ns": 3000001
+    }
+  ]
+}
