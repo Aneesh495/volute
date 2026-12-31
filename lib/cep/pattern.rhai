@@ -33,3 +33,10 @@ fn pattern_absence(event_a_type, event_b_type, window_ms) {
         window_ms: window_ms
     };
 }
+
+// Construct an absence pattern with an explicit bound on unmatched openings.
+fn pattern_absence(event_a_type, event_b_type, window_ms, max_pending) {
+    let pattern = pattern_absence(event_a_type, event_b_type, window_ms);
+    pattern.max_pending = max_pending;
+    return pattern;
+}

@@ -26,19 +26,77 @@ fn register_pattern(engine, pattern) {
         pattern.timestamps = [];
         pattern.window_ns = pattern.window_ms * 1000000;
     }
+    if pattern.kind == "absence" {
+        if type_of(pattern.window_ms) != "i64" || pattern.window_ms < 0 || pattern.window_ms > 9223372036854 {
+            throw "absence window is outside the nonnegative nanosecond range";
+        }
+        if !pattern.contains("max_pending") { pattern.max_pending = 1024; }
+        if type_of(pattern.max_pending) != "i64" || pattern.max_pending < 1 || pattern.max_pending > 4096 {
+            throw "absence pending limit must be an integer in 1..4096";
+        }
+        pattern.window_ns = pattern.window_ms * 1000000;
+        pattern.pending = [];
+    }
     pattern.rule_id = engine.patterns.len();
     engine.patterns.push(pattern);
     return engine;
 }
 
-// Process single event through CEP engine; returns [updated_engine, new_alerts]
-fn process_event(engine, event) {
-    if type_of(event.timestamp_ns) != "i64" || event.timestamp_ns < 0 || event.timestamp_ns < engine.last_timestamp_ns {
+// Move the caller's monotone clock. An absence is observed strictly
+// after its inclusive cancellation window, even without a new event.
+// Subtraction avoids overflowing an absolute deadline near i64::MAX.
+fn advance_to(engine, timestamp_ns) {
+    if type_of(timestamp_ns) != "i64" || timestamp_ns < 0 || timestamp_ns < engine.last_timestamp_ns {
         throw "CEP requires nonnegative, nondecreasing event timestamps";
     }
-    engine.last_timestamp_ns = event.timestamp_ns;
+    engine.last_timestamp_ns = timestamp_ns;
+    let alerts = [];
+    for i in 0..engine.patterns.len() {
+        let pat = engine.patterns[i];
+        if pat.kind != "absence" { continue; }
+        let surviving = [];
+        for opening in pat.pending {
+            let elapsed = timestamp_ns - opening.timestamp_ns;
+            if elapsed > pat.window_ns {
+                alerts.push(#{
+                    pattern: "absence",
+                    rule_id: pat.rule_id,
+                    first_event: opening,
+                    expected_topic: pat.expected,
+                    elapsed_ns: elapsed,
+                    timestamp_ns: timestamp_ns
+                });
+            } else {
+                surviving.push(opening);
+            }
+        }
+        pat.pending = surviving;
+        engine.patterns[i] = pat;
+    }
+    return [engine, alerts];
+}
+
+// Process a single event; expire older openings before cancellation.
+// An event at the exact deadline can still cancel. Same-topic events
+// cancel earlier openings before creating their own opening.
+fn process_event(engine, event) {
+    let advanced = advance_to(engine, event.timestamp_ns);
+    engine = advanced[0];
     let now_ms = event.timestamp_ns / 1000000;
-    let new_alerts = [];
+    let new_alerts = advanced[1];
+
+    for i in 0..engine.patterns.len() {
+        let pat = engine.patterns[i];
+        if pat.kind != "absence" { continue; }
+        if event.topic == pat.expected { pat.pending = []; }
+        if event.topic == pat.initial {
+            if pat.pending.len() >= pat.max_pending {
+                throw "absence pending limit exceeded for rule " + pat.rule_id.to_string();
+            }
+            pat.pending.push(event);
+        }
+        engine.patterns[i] = pat;
+    }
 
     // 1. Check existing partial matches
     let active_matches = [];

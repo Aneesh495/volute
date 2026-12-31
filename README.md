@@ -5,7 +5,7 @@
 [![Rhai](https://img.shields.io/badge/rhai-30k%2B%20LOC-orange.svg)]()
 [![Tests](https://img.shields.io/badge/tests-100%25%20passing-success.svg)]()
 
-**Volute** is an embeddable, high-throughput stream processing and reactive complex event processing (CEP) engine. Engineered with a zero-cost Rust core and powered by a sandboxed Rhai domain scripting engine, Volute allows developers and engineers to declare dynamic stream transformations, mathematical models, protocol codecs, and stateful event pattern automations with sub-microsecond evaluation latency.
+**Volute** is an embeddable, high-throughput stream processing and reactive complex event processing (CEP) engine. Engineered with a zero-cost Rust core and powered by a sandboxed Rhai domain scripting engine, Volute allows developers and engineers to declare dynamic stream transformations, mathematical models, protocol codecs, and stateful event pattern automations.
 
 Over **30,000 lines of production-grade Rhai code** power the included standard libraries, statistical analyzers, protocol parsers, and domain pipelines.
 
@@ -189,6 +189,8 @@ For comprehensive empirical test data, refer to [docs/BENCHMARKS.md](docs/BENCHM
 - [Architecture Technical Deep-Dive](docs/ARCHITECTURE.md)
 - [Rhai Standard Library Reference](docs/RHAI_STDLIB.md)
 - [Finite Matrix Factorization & Source Kit](docs/MATRIX_FACTOR.md)
+- [Sliding Count Thresholds](docs/CEP_THRESHOLDS.md)
+- [Deadline-Driven Absence Rules](docs/CEP_ABSENCE.md)
 - [Domain Pipelines Reference](docs/PIPELINES.md)
 - [Benchmark Methodology & Results](docs/BENCHMARKS.md)
 
